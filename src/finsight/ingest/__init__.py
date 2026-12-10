@@ -1,0 +1,1 @@
+"""finsight.ingest package."""

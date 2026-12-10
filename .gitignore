@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.ipynb_checkpoints/
+.DS_Store
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Data / artifacts (rebuildable)
+data/raw/*
+!data/raw/.gitkeep
+data/parsed/*
+!data/parsed/.gitkeep
+data/chunks/*
+!data/chunks/.gitkeep
+data/index/*
+!data/index/.gitkeep
+data/qdrant/
+data/page_cache/
+logs/*
+!logs/.gitkeep
+*.pkl
+
+# Caches / model weights
+.cache/
+hf_cache/
+*.safetensors
+*.bin
+*.pt

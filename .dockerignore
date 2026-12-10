@@ -1,0 +1,17 @@
+.git
+.github
+.venv
+notebooks/
+tests/
+reports/
+data/raw/
+data/chunks/
+data/qdrant/
+.env
+.env.*
+.cache/
+**/__pycache__
+.pytest_cache
+.ruff_cache
+logs/
+docs/

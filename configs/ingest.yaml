@@ -1,0 +1,40 @@
+# Parsing + chunking parameters
+paths:
+  raw_dir: data/raw
+  parsed_dir: data/parsed
+  chunks_dir: data/chunks
+  checksums_file: data/raw/checksums.json
+
+download:
+  user_agent: "FinSight-RAG/0.1 (portfolio research project)"
+  delay_s: 1.0
+  retries: 3
+  timeout_s: 60
+  max_file_mb: 60
+
+parse:
+  header_footer_band: 0.08        # top/bottom fraction of page height considered header/footer zone
+  header_footer_min_ratio: 0.5    # a line repeating on > this fraction of pages is removed
+  heading_size_ratio: 1.15        # span size > median * ratio (and bold) => heading
+  heading_max_chars: 120
+  caps_heading_max_words: 10
+  scanned_min_chars: 40           # pages with fewer chars are flagged as scanned / no text layer
+  max_section_depth: 3
+
+tables:
+  min_rows: 2
+  min_cols: 2
+  min_filled_ratio: 0.3           # drop "tables" that are mostly empty cells
+  bbox_overlap_remove: 0.6        # drop text blocks overlapping a table bbox by > this fraction
+  max_rows_per_chunk: 25
+
+tokenizer: cl100k_base
+
+chunking:
+  strategies:
+    fixed_256:      {method: fixed, max_tokens: 256, overlap: 38, contextual_header: true}
+    fixed_512:      {method: fixed, max_tokens: 512, overlap: 77, contextual_header: true}
+    recursive_512:  {method: recursive, max_tokens: 512, min_tokens: 120, contextual_header: true}
+    structure_512:  {method: structure, max_tokens: 512, min_tokens: 120, contextual_header: true}
+    structure_512_nohdr: {method: structure, max_tokens: 512, min_tokens: 120, contextual_header: false}
+    structure_1024: {method: structure, max_tokens: 1024, min_tokens: 200, contextual_header: true}

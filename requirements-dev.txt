@@ -1,0 +1,13 @@
+# Dev/eval/tooling deps
+-r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.6
+black==26.12.0
+pre-commit==4.7.0
+ragas==0.4.4
+pandas==3.1.2
+matplotlib==3.11.2
+jupyter==1.1.1
+nbformat==5.11.1
+streamlit==1.68.0
