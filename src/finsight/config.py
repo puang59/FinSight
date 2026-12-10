@@ -46,6 +46,7 @@ class EnvSettings(BaseSettings):
     finsight_strategy: str | None = None
     finsight_device: str | None = None
     finsight_profile: str | None = None  # e.g. "lite" -> configs/profiles/lite.yaml overrides
+    llm_use_cache: bool | None = None  # replay cached responses for identical prompts
 
 
 # -------------------------------------------------------------------------- corpus
@@ -276,6 +277,8 @@ def load_config(root: Path | None = None) -> AppConfig:
     llm = LLMConfig(**_deep_merge(_load_yaml(cfg_dir / "llm.yaml"), profile.get("llm", {})))
     if env.llm_provider:
         llm.provider = env.llm_provider
+    if env.llm_use_cache is not None:
+        llm.use_cache = env.llm_use_cache
     retrieval = RetrievalConfig(
         **_deep_merge(_load_yaml(cfg_dir / "retrieval.yaml"), profile.get("retrieval", {}))
     )

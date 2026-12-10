@@ -66,3 +66,15 @@ def test_json_formatter() -> None:
     rec.fields = {"request_id": "abc"}
     data = json.loads(JsonFormatter().format(rec))
     assert data["msg"] == "hello" and data["request_id"] == "abc"
+
+
+def test_stream_replays_cache(fixture_cfg, tmp_path) -> None:
+    cfg = fixture_cfg.model_copy(deep=True)
+    cfg.llm.use_cache = True
+    cfg.llm.cache_dir = str(tmp_path / "llm2")
+    fake = FakeProvider()
+    client = LLMClient(cfg, fake)
+    user = '<source id="S1" doc="d" page="1">\nRevenue was 10.\n</source>'
+    first = client.generate("sys", user).text
+    calls = fake.calls
+    assert "".join(client.stream("sys", user)) == first and fake.calls == calls

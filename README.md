@@ -17,7 +17,13 @@ written from scratch, without LangChain or LlamaIndex, and run on free tools end
 |---|---|
 | **Live demo** | **https://finsightdemo1.streamlit.app/** (Streamlit Community Cloud, free) |
 | **API** | FastAPI with Swagger at `/docs` when run locally or with `docker compose up` |
-| **Demo GIF** | `docs/demo.gif` *(to be recorded)* |
+
+![FinSight demo: a cited answer, the source PDF page, and a refusal when the answer is not in the documents](docs/demo.gif)
+
+*Recorded on the local full-profile app with `LLM_USE_CACHE=true`. Groq's free daily quota was
+used up by evaluation runs, so the answers are genuine `gpt-oss-120b` outputs from those runs,
+replayed from the response cache for the identical prompts. Retrieval, citations and guardrails ran
+live.*
 
 > The free demo sleeps when idle. The first visit after a sleep takes about a minute to wake;
 > a fresh container also downloads the two ONNX models once (a few minutes).

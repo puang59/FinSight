@@ -154,6 +154,13 @@ class LLMClient:
     def stream(self, system: str, user: str, max_tokens: int | None = None):  # noqa: ANN201
         """Yield text deltas; providers without streaming return the whole answer at once."""
         max_tokens = max_tokens or self.cfg.llm.max_tokens
+        if self.cache is not None:  # identical prompt seen before: replay the cached answer
+            hit = self.cache.get(self._key(system, user, max_tokens))
+            if hit is not None:
+                words = LLMResult(**json.loads(hit)).text.split(" ")
+                for i, w in enumerate(words):
+                    yield ("" if i == 0 else " ") + w
+                return
         self.limiter.acquire(len(system + user) // 4 + min(max_tokens, 400))
         fn = getattr(self.provider, "stream", None)
         if fn is None:  # pragma: no cover
