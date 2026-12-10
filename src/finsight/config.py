@@ -200,6 +200,7 @@ class LLMConfig(BaseModel):
     timeout_s: int = 60
     max_retries: int = 5
     requests_per_minute: int = 25
+    tokens_per_minute: int = 0
     cache_dir: str = ".cache/llm"
     use_cache: bool = False
     models: dict[str, str]

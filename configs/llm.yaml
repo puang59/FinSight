@@ -4,6 +4,7 @@ effort: low                     # only used by the anthropic provider
 timeout_s: 60
 max_retries: 5
 requests_per_minute: 25         # client-side limiter for free tiers
+tokens_per_minute: 7000         # Groq free tier: 8K TPM on gpt-oss models (0 = off)
 cache_dir: .cache/llm
 use_cache: false                # eval runs turn this on
 
@@ -15,7 +16,7 @@ models:
   fake: fake-echo-1
 
 judge_models:
-  groq: openai/gpt-oss-120b
+  groq: openai/gpt-oss-20b       # separate free quota from the generator
   gemini: gemini-2.5-flash
 
 # USD per 1M tokens [input, output]; free tiers are 0
@@ -23,7 +24,7 @@ prices:
   groq: [0.0, 0.0]
   gemini: [0.0, 0.0]
   ollama: [0.0, 0.0]
-  anthropic: [5.0, 25.0]
+  anthropic: [4.0, 20.0]       # claude-opus-5-5
   fake: [0.0, 0.0]
 
 prompts:
