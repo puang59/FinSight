@@ -1,8 +1,8 @@
 PY ?= python
-STRATEGY ?= structure_512
+STRATEGY ?= recursive_512
 export PYTHONPATH := src
 
-.PHONY: setup download parse chunk index ingest chunk-all index-all eval-retrieval eval-e2e ablation serve ui qdrant lint format test fixtures
+.PHONY: setup download parse chunk index ingest chunk-all index-all eval-retrieval eval-e2e ablation ablation-resume ragas docs serve ui ui-inprocess qdrant lint format test fixtures
 
 setup:
 	pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-dev.txt && pre-commit install
@@ -35,6 +35,15 @@ eval-e2e:
 
 ablation:
 	$(PY) -m finsight.eval.ablation
+
+ablation-resume:
+	$(PY) -m finsight.eval.ablation --split dev --configs A,B,C,D --wait-quota-hours 6
+
+ragas:
+	$(PY) -m finsight.eval.ablation --split dev --configs A,B,C,D --ragas A,D --report-only
+
+docs:
+	$(PY) scripts/update_readme_metrics.py && $(PY) scripts/build_notebooks.py
 
 serve:
 	uvicorn finsight.api.main:app --reload --port 8080

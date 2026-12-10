@@ -32,6 +32,9 @@ class Chunk(BaseModel):
     text: str
     display_text: str
     n_tokens: int
+    # [char_offset_in_display_text, page] for each page start inside a multi-page chunk,
+    # so citations can name the page a snippet really comes from (not just page_start)
+    page_offsets: list[list[int]] = []
 
 
 @dataclass
@@ -67,8 +70,15 @@ class _Builder:
         return self.params.max_tokens - count_tokens(self.header(section, page), self.encoding)
 
     def add(
-        self, display: str, page_start: int, page_end: int, section: str, kind: str = "text"
+        self,
+        display: str,
+        page_start: int,
+        page_end: int,
+        section: str,
+        kind: str = "text",
+        page_offsets: list[list[int]] | None = None,
     ) -> None:
+        offsets = page_offsets if page_offsets and page_end > page_start else []
         display = display.strip()
         if not display:
             return
@@ -96,6 +106,7 @@ class _Builder:
                 text=text,
                 display_text=display,
                 n_tokens=n,
+                page_offsets=offsets,
             )
         )
 
@@ -170,7 +181,20 @@ def _merge(pieces: list[Piece], b: _Builder, enc: str, kind: str = "text") -> No
 
     def flush() -> None:
         if cur:
-            b.add("\n\n".join(p.text for p in cur), cur[0].page, cur[-1].page, cur[0].section, kind)
+            offsets: list[list[int]] = []
+            pos = 0
+            for i, p in enumerate(cur):
+                if i == 0 or p.page != cur[i - 1].page:
+                    offsets.append([pos, p.page])
+                pos += len(p.text) + 2
+            b.add(
+                "\n\n".join(p.text for p in cur),
+                cur[0].page,
+                cur[-1].page,
+                cur[0].section,
+                kind,
+                offsets,
+            )
             cur.clear()
 
     for piece in pieces:
@@ -204,12 +228,21 @@ def _merge_small(chunks: list[Chunk], min_tokens: int, b: _Builder) -> list[Chun
             text = b.header(prev.section_path, prev.page_start) + display
             n = count_tokens(text, b.encoding)
             if n <= b.params.max_tokens:
+                shift = len(prev.display_text) + 2
+                offsets = (prev.page_offsets or [[0, prev.page_start]]) + [
+                    [o + shift, pg] for o, pg in (c.page_offsets or [[0, c.page_start]])
+                ]
+                dedup: list[list[int]] = []
+                for o, pg in offsets:
+                    if not dedup or dedup[-1][1] != pg:
+                        dedup.append([o, pg])
                 out[-1] = prev.model_copy(
                     update={
                         "display_text": display,
                         "text": text,
                         "n_tokens": n,
                         "page_end": c.page_end,
+                        "page_offsets": dedup if c.page_end > prev.page_start else [],
                     }
                 )
                 continue

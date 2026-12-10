@@ -76,3 +76,30 @@ def test_token_windows_overlap() -> None:
     wins = token_windows(text, 100, 20, "cl100k_base")
     assert len(wins) > 1
     assert all(count_tokens(w) <= 100 for w in wins)
+
+
+def test_page_offsets_for_multi_page_chunks(fixture_cfg) -> None:
+    doc = fixture_cfg.corpus.by_id()["acme_ar_fy2024"]
+    pages = [
+        {
+            "page": 1,
+            "text": "",
+            "section_path": "S",
+            "blocks": [
+                {"kind": "para", "text": "First page paragraph about deposits.", "section": "S"}
+            ],
+        },
+        {
+            "page": 2,
+            "text": "",
+            "section_path": "S",
+            "blocks": [
+                {"kind": "para", "text": "Second page paragraph about NPAs.", "section": "S"}
+            ],
+        },
+    ]
+    params = StrategyConfig(method="recursive", max_tokens=200, min_tokens=0)
+    (c,) = chunk(doc, pages, [], params)
+    assert (c.page_start, c.page_end) == (1, 2)
+    assert c.page_offsets[0] == [0, 1] and c.page_offsets[1][1] == 2
+    assert c.display_text[c.page_offsets[1][0] :].startswith("Second page")

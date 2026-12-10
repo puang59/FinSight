@@ -90,6 +90,22 @@ def best_snippet(chunk_text: str, claims: list[str], max_sentences: int = 2) -> 
     return " … ".join(u for _, u in sorted(scored))[:600]
 
 
+def page_of(chunk: dict[str, Any], snippet: str) -> int:
+    """Page a snippet comes from inside a (possibly 2-page) chunk, via recorded page offsets."""
+    offsets = chunk.get("page_offsets") or []
+    if not offsets or not snippet:
+        return int(chunk["page_start"])
+    first = snippet.split(" … ")[0].strip()[:80]
+    pos = chunk["display_text"].find(first) if first else -1
+    if pos < 0:
+        return int(chunk["page_start"])
+    page = int(chunk["page_start"])
+    for off, pg in offsets:
+        if pos >= off:
+            page = int(pg)
+    return page
+
+
 def validate_citations(
     answer: str, sources: dict[str, dict[str, Any]], scores: dict[str, float] | None = None
 ) -> CitationReport:
@@ -105,14 +121,17 @@ def validate_citations(
     for sid in valid:
         c = sources[sid]
         claims = [s for s in sentences if f"[{sid}]" in s] or sentences
+        snippet = best_snippet(c["display_text"], claims)
         citations.append(
             {
                 "source_id": sid,
                 "doc_id": c["doc_id"],
                 "title": c["title"],
-                "page": int(c["page_start"]),
+                # attribute the page from the single best-matching sentence
+                "page": page_of(c, best_snippet(c["display_text"], claims, max_sentences=1)),
+                "page_start": int(c["page_start"]),
                 "page_end": int(c["page_end"]),
-                "snippet": best_snippet(c["display_text"], claims),
+                "snippet": snippet,
                 "score": float(scores.get(sid, 0.0)),
                 "chunk_id": c["chunk_id"],
             }

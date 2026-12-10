@@ -1,0 +1,6 @@
+group,config,strategy,mode,embedder,n_queries,mrr,hit@1,recall@1,ndcg@1,hit@3,recall@3,ndcg@3,hit@5,recall@5,ndcg@5,hit@10,recall@10,ndcg@10,latency_p50_ms,latency_p95_ms
+lite,hybrid (no rerank),recursive_512,hybrid,BAAI/bge-small-en-v1.5,40,0.584,0.425,0.4,0.425,0.75,0.725,0.5943,0.8,0.7833,0.6218,0.85,0.8417,0.6427,14.8,21.3
+lite,ms-marco-MiniLM-L-6-v2,recursive_512,hybrid_rerank,BAAI/bge-small-en-v1.5,40,0.6325,0.475,0.45,0.475,0.725,0.6958,0.6066,0.825,0.7917,0.6494,0.975,0.9542,0.7069,505.1,670.7
+lite,ms-marco-MiniLM-L-12-v2,recursive_512,hybrid_rerank,BAAI/bge-small-en-v1.5,40,0.6557,0.5,0.475,0.5,0.775,0.7625,0.6507,0.85,0.8333,0.6811,0.975,0.9542,0.7255,1284.8,1863.8
+lite,jina-reranker-v1-turbo-en,recursive_512,hybrid_rerank,BAAI/bge-small-en-v1.5,40,0.5993,0.475,0.4625,0.475,0.65,0.6375,0.574,0.775,0.7625,0.6246,0.9,0.8875,0.6688,640.3,705.7
+lite,bge-reranker-v2-m3-int8,recursive_512,hybrid_rerank,BAAI/bge-small-en-v1.5,40,0.7223,0.55,0.525,0.55,0.9,0.8708,0.7433,0.925,0.9167,0.7645,0.975,0.9542,0.7785,10452.1,14457.0

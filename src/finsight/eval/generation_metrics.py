@@ -37,7 +37,8 @@ def numeric_accuracy(answer: str, gold_numbers: list[str]) -> float | None:
         return None
     got = _norm_num(answer)
     for g in gold_numbers:
-        vals = _norm_num(g)
+        # 'a|b' lists acceptable alternatives (e.g. exact vs rounded figure)
+        vals = [v for alt in g.split("|") for v in _norm_num(alt)]
         if not vals or not any(
             any(math.isclose(abs(v), abs(a), rel_tol=1e-6) for a in got) for v in vals
         ):
@@ -46,15 +47,12 @@ def numeric_accuracy(answer: str, gold_numbers: list[str]) -> float | None:
 
 
 def citation_accuracy(citations: list[dict[str, Any]], rec: EvalRecord) -> float | None:
-    """Fraction of citations whose (doc_id, page range) covers a gold evidence page."""
+    """Fraction of citations whose exact (doc_id, cited page) is a gold evidence page."""
     if not rec.answerable or not rec.gold_evidence or not citations:
         return None
     ok = 0
     for c in citations:
-        if any(
-            c["doc_id"] == ev.doc_id and c["page"] <= ev.page <= c.get("page_end", c["page"])
-            for ev in rec.gold_evidence
-        ):
+        if any(c["doc_id"] == ev.doc_id and c["page"] == ev.page for ev in rec.gold_evidence):
             ok += 1
     return ok / len(citations)
 

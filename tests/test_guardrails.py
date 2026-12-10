@@ -145,3 +145,11 @@ def test_invalid_citation_flag(fixture_cfg) -> None:
     p = _ScriptedProvider(["NIM was 4.32% [S1][S5]."])
     res = _answerer(fixture_cfg, p).answer("NIM?", retrieval=_retrieval(0.9))
     assert "invalid_citation" in res.flags and "[S5]" not in res.answer
+
+
+def test_unicode_dash_fiscal_year_not_flagged() -> None:
+    assert unsupported_numbers("as reported in the FY 2023‐24 annual report [S1].", ["x"]) == []
+
+
+def test_fiscal_period_prefix_not_flagged() -> None:
+    assert unsupported_numbers("Dividend for FY 24 was ₹ 19.5 [S1].", ["dividend ₹ 19.5"]) == []

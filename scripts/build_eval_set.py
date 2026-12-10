@@ -330,8 +330,8 @@ Q = [
         "q035",
         "numeric_table",
         "What were HDFC Bank's total deposits at the end of FY2025?",
-        "₹ 27,14,714.9 crore.",
-        ["27,14,71"],
+        "₹ 27,14,714.9 crore (rounded to 27,14,715 in the highlights).",
+        ["27,14,714.9|27,14,715"],
         "INR crore",
         [("hdfc_ar_fy2025", 52), ("hdfc_ar_fy2025", 8)],
     ),
@@ -666,7 +666,7 @@ def main() -> None:
         if ev:
             texts = _norm(" ".join(_page_text(d, p) for d, p in ev))
             for n in nums:
-                if _norm(n) not in texts:
+                if not any(_norm(alt) in texts for alt in n.split("|")):
                     errors.append(f"{qid}: '{n}' not found on {ev}")
         records.append(
             {

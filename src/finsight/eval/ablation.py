@@ -10,6 +10,7 @@ import argparse
 import json
 import logging
 import statistics
+import time
 from pathlib import Path
 from typing import Any
 
@@ -72,7 +73,13 @@ def _load_rows(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.open() if line.strip()]
 
 
-def run_config(cfg: AppConfig, records: list[EvalRecord], name: str, split: str) -> list[dict]:
+def run_config(
+    cfg: AppConfig,
+    records: list[EvalRecord],
+    name: str,
+    split: str,
+    wait_quota_hours: float = 0.0,
+) -> list[dict]:
     """Answer every record with config `name` (resumable); returns all rows for the split."""
     from finsight.generation.answer import Answerer, AnswerSettings
     from finsight.generation.llm_client import LLMClient
@@ -92,16 +99,25 @@ def run_config(cfg: AppConfig, records: list[EvalRecord], name: str, split: str)
             mode=spec["mode"], guardrails=spec["guardrails"], prompt=spec["prompt"]
         )
         with path.open("a") as f:
+            deadline = time.time() + wait_quota_hours * 3600
             for rec in todo:
-                try:
-                    res = answerer.answer(rec.question, settings=settings)
-                except ProviderError as e:
-                    log.error(
-                        "stopping %s at %s (provider error, likely quota): %s",
-                        name,
-                        rec.qid,
-                        str(e)[:200],
-                    )
+                res = None
+                while res is None:
+                    try:
+                        res = answerer.answer(rec.question, settings=settings)
+                    except ProviderError as e:
+                        if e.retryable and time.time() < deadline:
+                            log.warning("quota exhausted at %s; sleeping 10 min", rec.qid)
+                            time.sleep(600)
+                            continue
+                        log.error(
+                            "stopping %s at %s (provider error, likely quota): %s",
+                            name,
+                            rec.qid,
+                            str(e)[:200],
+                        )
+                        break
+                if res is None:
                     break
                 f.write(json.dumps(_row(rec, res, name), ensure_ascii=False) + "\n")
                 f.flush()
@@ -306,16 +322,23 @@ def failure_score(r: dict[str, Any]) -> float:
         s -= 0.7
     if r.get("false_premise_handled") == 0.0:
         s -= 0.5
-    if r.get("citation_accuracy") == 0.0:
-        s -= 0.3
+    ca = r.get("citation_accuracy")
+    if ca is not None and ca < 1.0:
+        s -= 0.3 * (1 - ca)
+    if "unsupported_number" in r.get("flags", []):
+        s -= 0.2
     return s
 
 
 def write_failures(rows: list[dict[str, Any]], path: Path, n: int = 15) -> list[dict]:
     """The n worst cases with a failure_reason label."""
     worst = sorted([r for r in rows if failure_score(r) < 1.0], key=failure_score)[:n]
+    reviewed_path = path.parent / "failure_labels.json"  # hand-reviewed labels override heuristics
+    reviewed = json.loads(reviewed_path.read_text()) if reviewed_path.exists() else {}
     out = []
     for r in worst:
+        key = f"{r.get('split', '')}:{r['qid']}"
+        manual = reviewed.get(key) or reviewed.get(r["qid"]) or {}
         out.append(
             {
                 k: r.get(k)
@@ -332,9 +355,15 @@ def write_failures(rows: list[dict[str, Any]], path: Path, n: int = 15) -> list[
                     "citation_accuracy",
                     "retrieval_hit",
                     "top_score",
+                    "split",
                 )
             }
-            | {"failure_reason": label_failure(r), "score": round(failure_score(r), 3)}
+            | {
+                "failure_reason": manual.get("label", label_failure(r)),
+                "heuristic_label": label_failure(r),
+                "note": manual.get("note", ""),
+                "score": round(failure_score(r), 3),
+            }
         )
     path.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in out))
     return out
@@ -426,6 +455,12 @@ def main() -> None:
     ap.add_argument("--ragas-limit", type=int, default=None)
     ap.add_argument("--tune-threshold", action="store_true")
     ap.add_argument("--report-only", action="store_true", help="re-aggregate saved runs")
+    ap.add_argument(
+        "--wait-quota-hours",
+        type=float,
+        default=0.0,
+        help="on free-tier daily limits, sleep and resume for up to N hours",
+    )
     args = ap.parse_args()
     cfg = get_config()
     setup_logging(cfg.env.log_level)
@@ -448,13 +483,26 @@ def main() -> None:
     for name in names:
         rows = _load_rows(runs_dir(cfg) / f"{args.split}_{name}.jsonl")
         if not args.report_only:
-            rows = run_config(cfg, records, name, args.split)
+            rows = run_config(cfg, records, name, args.split, args.wait_quota_hours)
         all_rows[name] = rows
     for name in [c for c in args.ragas.split(",") if c]:
         add_ragas(cfg, args.split, name, args.ragas_limit)
         all_rows[name] = _load_rows(runs_dir(cfg) / f"{args.split}_{name}.jsonl")
 
-    summary = [summarize(all_rows[n], n) for n in names if all_rows[n]]
+    # Compare configs on the same questions: if some runs are incomplete (free-tier daily
+    # quota), restrict every config to the qids answered by all of them.
+    present = [n for n in names if all_rows[n]]
+    common = (
+        set.intersection(*[{r["qid"] for r in all_rows[n]} for n in present]) if present else set()
+    )
+    paired = {n: [r for r in all_rows[n] if r["qid"] in common] for n in present}
+    if any(len(paired[n]) < len(all_rows[n]) for n in present):
+        log.warning("incomplete runs: comparing %d common questions", len(common))
+    summary = [summarize(paired[n], n) for n in present]
+    if args.split == "dev" and "D" in all_rows and all_rows["D"]:
+        full = summarize(all_rows["D"], "D")
+        full["config"] = "D final (all dev)"
+        (metrics_dir / "e2e_dev_D_full.json").write_text(json.dumps(full, indent=2) + "\n")
     if args.split == "dev":
         import csv
 
@@ -467,8 +515,12 @@ def main() -> None:
         (metrics_dir / "test_final.json").write_text(json.dumps(summary, indent=2))
     final = all_rows.get("D") or next(iter(all_rows.values()))
     plot_latency(final, figs / "latency_breakdown.png")
-    pool = [r for rows in all_rows.values() for r in rows if r["config"] == "D"] or final
-    write_failures(pool, metrics_dir / "failures.jsonl")
+    # failure analysis pools the final config's answers on dev and test
+    pool = []
+    for split_name in ("dev", "test"):
+        for r in _load_rows(runs_dir(cfg) / f"{split_name}_D.jsonl"):
+            pool.append({**r, "split": split_name})
+    write_failures(pool or final, metrics_dir / "failures.jsonl")
     for s in summary:
         log.info("%s", json.dumps(s))
 

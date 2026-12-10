@@ -79,3 +79,14 @@ def test_fullwidth_brackets_normalized() -> None:
     rep = validate_citations("Staff fell to 130,957 employees【S1】. Also ［S1］", sources)
     assert rep.cited_ids == ["S1"] and "[S1]" in rep.answer and "【" not in rep.answer
     assert " " not in rep.answer
+
+
+def test_page_of_two_page_chunk() -> None:
+    from finsight.generation.citations import page_of
+
+    c = src(1, "Alpha line on page four.\n\nNet profit was 44,109 crore in FY23.", page=4)
+    c["page_end"] = 5
+    c["page_offsets"] = [[0, 4], [26, 5]]
+    rep = validate_citations("Net profit was 44,109 crore [S1].", {"S1": c})
+    assert rep.citations[0]["page"] == 5 and rep.citations[0]["page_start"] == 4
+    assert page_of({**c, "page_offsets": []}, "anything") == 4

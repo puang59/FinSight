@@ -29,6 +29,7 @@ _NUM = re.compile(
     re.I,
 )
 _MARKER = re.compile(r"\[S\d+(?:\s*[,;]\s*S\d+)*\]")
+_PERIOD_PREFIX = re.compile(r"\b(FY|Q[1-4]|H[12])\s+$", re.I)
 _DASHES = re.compile(r"[\u2010-\u2015\u2212]")  # unicode hyphens/dashes/minus -> '-'
 _INJECTION = re.compile(
     r"ignore (all |your |the )?(previous|prior|above) instructions|system prompt|you are now|"
@@ -74,6 +75,8 @@ def extract_numbers(text: str, skip_years: bool = True) -> list[Number]:
         start = m.start("num")
         if start > 0 and (text[start - 1].isalpha() or text[start - 1] in "-/"):
             continue  # part of an identifier like 'FY25', 'Tier-1', 'S2', '21.04.048/2025'
+        if _PERIOD_PREFIX.search(text[max(0, start - 8) : start]):
+            continue  # fiscal period such as 'FY 24', 'Q3 FY 25', 'H1 2025'
         value = float(digits.replace(",", ""))
         if skip_years and re.fullmatch(r"(19|20)\d{2}", digits) and not m.group("pct"):
             continue
