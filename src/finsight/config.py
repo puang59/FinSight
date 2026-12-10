@@ -99,6 +99,7 @@ class ParseConfig(BaseModel):
 
 
 class TablesConfig(BaseModel):
+    engine: Literal["pymupdf", "pdfplumber"] = "pymupdf"
     min_rows: int = 2
     min_cols: int = 2
     min_filled_ratio: float = 0.3

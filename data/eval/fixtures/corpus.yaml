@@ -1,0 +1,22 @@
+documents:
+- doc_id: acme_ar_fy2024
+  title: Acme Bank Annual Report 2023-24
+  company: Acme Bank
+  aliases:
+  - Acme
+  doc_type: annual_report
+  fiscal_year: 2024
+  jurisdiction: IN
+  source_url: ''
+  local_path: data/eval/fixtures/acme_ar_fy2024.pdf
+  license_note: Synthetic fixture created for this project
+- doc_id: fixture_gold_circ
+  title: Fictional Gold Loan Directions 2024
+  company: Fictional Regulator
+  aliases: []
+  doc_type: regulatory_circular
+  fiscal_year: 2025
+  jurisdiction: IN
+  source_url: ''
+  local_path: data/eval/fixtures/fixture_gold_circ.pdf
+  license_note: Synthetic fixture created for this project

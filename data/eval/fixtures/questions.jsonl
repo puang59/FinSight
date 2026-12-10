@@ -1,0 +1,10 @@
+{"qid": "f01", "question": "What dividend per share did Acme Bank recommend for fiscal 2024?", "gold_evidence": [{"doc_id": "acme_ar_fy2024", "page": 1}]}
+{"qid": "f02", "question": "What was Acme Bank's net interest income in fiscal 2024?", "gold_evidence": [{"doc_id": "acme_ar_fy2024", "page": 2}]}
+{"qid": "f03", "question": "What was the gross NPA ratio of Acme Bank in fiscal 2024?", "gold_evidence": [{"doc_id": "acme_ar_fy2024", "page": 2}]}
+{"qid": "f04", "question": "What was the average liquidity coverage ratio maintained?", "gold_evidence": [{"doc_id": "acme_ar_fy2024", "page": 3}]}
+{"qid": "f05", "question": "How often does ALCO review the structural liquidity gap?", "gold_evidence": [{"doc_id": "acme_ar_fy2024", "page": 3}]}
+{"qid": "f06", "question": "What is the cap on commercial real estate exposure?", "gold_evidence": [{"doc_id": "acme_ar_fy2024", "page": 4}]}
+{"qid": "f07", "question": "What was the Tier-1 capital ratio at March 31, 2024?", "gold_evidence": [{"doc_id": "acme_ar_fy2024", "page": 5}]}
+{"qid": "f08", "question": "What is the maximum LTV ratio for gold jewellery loans?", "gold_evidence": [{"doc_id": "fixture_gold_circ", "page": 2}]}
+{"qid": "f09", "question": "How many days notice must be given before auctioning pledged gold?", "gold_evidence": [{"doc_id": "fixture_gold_circ", "page": 4}]}
+{"qid": "f10", "question": "How is gold valued for gold loans?", "gold_evidence": [{"doc_id": "fixture_gold_circ", "page": 3}]}

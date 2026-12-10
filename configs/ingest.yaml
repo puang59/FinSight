@@ -22,6 +22,7 @@ parse:
   max_section_depth: 3
 
 tables:
+  engine: pymupdf                 # pymupdf (default, best on these reports) | pdfplumber
   min_rows: 2
   min_cols: 2
   min_filled_ratio: 0.3           # drop "tables" that are mostly empty cells

@@ -71,7 +71,7 @@ documents:
     local_path: data/raw/icici_br_fy2025.pdf
     license_note: "Public listed-company filing (investor relations)"
   - doc_id: rbi_gold_2025
-    title: "RBI (Lending Against Gold and Silver Collateral) Directions, 2025"
+    title: "RBI (Lending Against Gold and Silver Collateral) Directions, 2025 [withdrawn; superseded by RBI consolidated Directions, Nov 2025]"
     company: Reserve Bank of India
     aliases: ["RBI", "Reserve Bank"]
     doc_type: regulatory_circular
@@ -81,7 +81,7 @@ documents:
     local_path: data/raw/rbi_gold_2025.pdf
     license_note: "Public regulatory document (rbi.org.in)"
   - doc_id: rbi_digital_lending_2025
-    title: "RBI (Digital Lending) Directions, 2025"
+    title: "RBI (Digital Lending) Directions, 2025 [withdrawn; superseded by RBI consolidated Directions, Nov 2025]"
     company: Reserve Bank of India
     aliases: ["RBI", "Reserve Bank"]
     doc_type: regulatory_circular
@@ -91,7 +91,7 @@ documents:
     local_path: data/raw/rbi_digital_lending_2025.pdf
     license_note: "Public regulatory document (rbi.org.in)"
   - doc_id: rbi_iracp_mc_2025
-    title: "RBI Master Circular - Prudential norms on Income Recognition, Asset Classification and Provisioning pertaining to Advances (April 2025)"
+    title: "RBI Master Circular - Prudential norms on Income Recognition, Asset Classification and Provisioning pertaining to Advances (April 2025) [withdrawn; superseded by RBI consolidated Directions, Nov 2025]"
     company: Reserve Bank of India
     aliases: ["RBI", "Reserve Bank"]
     doc_type: regulatory_circular
