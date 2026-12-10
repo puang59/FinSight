@@ -1,2 +1,140 @@
-# Document manifest (draft; finalized in Phase 1)
-documents: []
+# Document manifest: 14 public PDFs from official sources (approved 2026-12-10)
+documents:
+  - doc_id: hdfc_ar_fy2024
+    title: "HDFC Bank Integrated Annual Report 2023-24"
+    company: HDFC Bank
+    aliases: ["HDFC", "HDFC Bank Ltd", "HDFC Bank Limited"]
+    doc_type: annual_report
+    fiscal_year: 2024
+    jurisdiction: IN
+    source_url: "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdf/annual-reports/2023-24/integrated-annual-report-2023-24.pdf"
+    local_path: data/raw/hdfc_ar_fy2024.pdf
+    license_note: "Public listed-company filing (investor relations)"
+  - doc_id: hdfc_ar_fy2025
+    title: "HDFC Bank Integrated Annual Report 2024-25"
+    company: HDFC Bank
+    aliases: ["HDFC", "HDFC Bank Ltd", "HDFC Bank Limited"]
+    doc_type: annual_report
+    fiscal_year: 2025
+    jurisdiction: IN
+    source_url: "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdf/annual-reports/2024-25/HDFC_Bank_Annual_Report_2024_25-310202.pdf"
+    local_path: data/raw/hdfc_ar_fy2025.pdf
+    license_note: "Public listed-company filing (investor relations)"
+  - doc_id: icici_mda_fy2024
+    title: "ICICI Bank Annual Report 2023-24: Management's Discussion & Analysis"
+    company: ICICI Bank
+    aliases: ["ICICI", "ICICI Bank Ltd", "ICICI Bank Limited"]
+    doc_type: annual_report
+    fiscal_year: 2024
+    jurisdiction: IN
+    source_url: "https://www.icici.bank.in/content/dam/icicibank/managed-assets/docs/investor/annual-reports/2024/icici-bank-ar-2024-managements-discussion-and-analysis.pdf"
+    local_path: data/raw/icici_mda_fy2024.pdf
+    license_note: "Public listed-company filing (investor relations)"
+  - doc_id: icici_mda_fy2025
+    title: "ICICI Bank Annual Report 2024-25: Management's Discussion & Analysis"
+    company: ICICI Bank
+    aliases: ["ICICI", "ICICI Bank Ltd", "ICICI Bank Limited"]
+    doc_type: annual_report
+    fiscal_year: 2025
+    jurisdiction: IN
+    source_url: "https://www.icici.bank.in/content/dam/icicibank/managed-assets/docs/investor/annual-reports/2025/icici-bank-ar-2025-managements-discussion-and-analysis.pdf"
+    local_path: data/raw/icici_mda_fy2025.pdf
+    license_note: "Public listed-company filing (investor relations)"
+  - doc_id: icici_fs_fy2024
+    title: "ICICI Bank Annual Report 2023-24: Financial Statements"
+    company: ICICI Bank
+    aliases: ["ICICI", "ICICI Bank Ltd", "ICICI Bank Limited"]
+    doc_type: annual_report
+    fiscal_year: 2024
+    jurisdiction: IN
+    source_url: "https://www.icici.bank.in/content/dam/icicibank/managed-assets/docs/investor/annual-reports/2024/icici-bank-2024-financial-statements.pdf"
+    local_path: data/raw/icici_fs_fy2024.pdf
+    license_note: "Public listed-company filing (investor relations)"
+  - doc_id: icici_fs_fy2025
+    title: "ICICI Bank Annual Report 2024-25: Financial Statements"
+    company: ICICI Bank
+    aliases: ["ICICI", "ICICI Bank Ltd", "ICICI Bank Limited"]
+    doc_type: annual_report
+    fiscal_year: 2025
+    jurisdiction: IN
+    source_url: "https://www.icici.bank.in/content/dam/icicibank/managed-assets/docs/investor/annual-reports/2025/icici-bank-2025-financial-statements.pdf"
+    local_path: data/raw/icici_fs_fy2025.pdf
+    license_note: "Public listed-company filing (investor relations)"
+  - doc_id: icici_br_fy2025
+    title: "ICICI Bank Annual Report 2024-25: Board's Report"
+    company: ICICI Bank
+    aliases: ["ICICI", "ICICI Bank Ltd", "ICICI Bank Limited"]
+    doc_type: annual_report
+    fiscal_year: 2025
+    jurisdiction: IN
+    source_url: "https://www.icici.bank.in/content/dam/icicibank/managed-assets/docs/investor/annual-reports/2025/icici-bank-ar-2025-boards-report.pdf"
+    local_path: data/raw/icici_br_fy2025.pdf
+    license_note: "Public listed-company filing (investor relations)"
+  - doc_id: rbi_gold_2025
+    title: "RBI (Lending Against Gold and Silver Collateral) Directions, 2025"
+    company: Reserve Bank of India
+    aliases: ["RBI", "Reserve Bank"]
+    doc_type: regulatory_circular
+    fiscal_year: 2026
+    jurisdiction: IN
+    source_url: "https://rbidocs.rbi.org.in/rdocs/notification/PDFs/47NTEBC6E8C94DFB432797365CA984734797.PDF"
+    local_path: data/raw/rbi_gold_2025.pdf
+    license_note: "Public regulatory document (rbi.org.in)"
+  - doc_id: rbi_digital_lending_2025
+    title: "RBI (Digital Lending) Directions, 2025"
+    company: Reserve Bank of India
+    aliases: ["RBI", "Reserve Bank"]
+    doc_type: regulatory_circular
+    fiscal_year: 2026
+    jurisdiction: IN
+    source_url: "https://rbidocs.rbi.org.in/rdocs/notification/PDFs/36NT8C402BE7C2A349E0BFFF3C526668CD7A.PDF"
+    local_path: data/raw/rbi_digital_lending_2025.pdf
+    license_note: "Public regulatory document (rbi.org.in)"
+  - doc_id: rbi_iracp_mc_2025
+    title: "RBI Master Circular - Prudential norms on Income Recognition, Asset Classification and Provisioning pertaining to Advances (April 2025)"
+    company: Reserve Bank of India
+    aliases: ["RBI", "Reserve Bank"]
+    doc_type: regulatory_circular
+    fiscal_year: 2026
+    jurisdiction: IN
+    source_url: "https://rbidocs.rbi.org.in/rdocs/notification/PDFs/13MC01042025792E33CF094B46F2B838E6409777438D.PDF"
+    local_path: data/raw/rbi_iracp_mc_2025.pdf
+    license_note: "Public regulatory document (rbi.org.in)"
+  - doc_id: rbi_iracp_dir_2025
+    title: "RBI (Commercial Banks - Income Recognition, Asset Classification and Provisioning) Directions, 2025"
+    company: Reserve Bank of India
+    aliases: ["RBI", "Reserve Bank"]
+    doc_type: regulatory_circular
+    fiscal_year: 2026
+    jurisdiction: IN
+    source_url: "https://rbidocs.rbi.org.in/rdocs/notification/PDFs/164MD.PDF"
+    local_path: data/raw/rbi_iracp_dir_2025.pdf
+    license_note: "Public regulatory document (rbi.org.in)"
+  - doc_id: sebi_rpt_2025
+    title: "SEBI Circular - Minimum information for approval of Related Party Transactions (Oct 2025)"
+    company: SEBI
+    aliases: ["SEBI", "Securities and Exchange Board of India"]
+    doc_type: regulatory_circular
+    fiscal_year: 2026
+    jurisdiction: IN
+    source_url: "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2025/1760356560260.pdf"
+    local_path: data/raw/sebi_rpt_2025.pdf
+    license_note: "Public regulatory document (sebi.gov.in)"
+  - doc_id: kotak_pl_agreement
+    title: "Kotak Mahindra Bank Personal Loan Agreement (template)"
+    company: Kotak Mahindra Bank
+    aliases: ["Kotak", "Kotak Mahindra"]
+    doc_type: loan_agreement
+    jurisdiction: IN
+    source_url: "https://www.kotak.com/content/dam/Kotak/Customer-Service/Download-Forms/Personal-Banking/loans/personal_loan/personal-loan-agreement.pdf"
+    local_path: data/raw/kotak_pl_agreement.pdf
+    license_note: "Public blank template published by the bank; no customer data"
+  - doc_id: nhb_std_loan_docs
+    title: "NHB Working Group Report on Standardization of Legal Documents (incl. model loan agreement)"
+    company: National Housing Bank
+    aliases: ["NHB", "National Housing Bank"]
+    doc_type: loan_agreement
+    jurisdiction: IN
+    source_url: "https://www.nhb.org.in/wp-content/uploads/2025/01/Working-group-Standardisation_web.pdf"
+    local_path: data/raw/nhb_std_loan_docs.pdf
+    license_note: "Public report with template documents; no customer data"

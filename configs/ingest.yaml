@@ -6,7 +6,7 @@ paths:
   checksums_file: data/raw/checksums.json
 
 download:
-  user_agent: "FinSight-RAG/0.1 (portfolio research project)"
+  user_agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 FinSight-RAG/0.1"  # some regulator sites reject non-browser UAs
   delay_s: 1.0
   retries: 3
   timeout_s: 60
