@@ -15,7 +15,7 @@ written from scratch, without LangChain or LlamaIndex, and run on free tools end
 
 | | |
 |---|---|
-| **Live demo** | Streamlit Community Cloud *(link added after the one-click deploy; see [Deployment](#deployment))* |
+| **Live demo** | **https://finsightdemo1.streamlit.app/** (Streamlit Community Cloud, free) |
 | **API** | FastAPI with Swagger at `/docs` when run locally or with `docker compose up` |
 | **Demo GIF** | `docs/demo.gif` *(to be recorded)* |
 
@@ -195,7 +195,7 @@ so compare latencies within a group.
 
 LLM: `openai/gpt-oss-120b` on Groq (free tier). RAGAS judge: `openai/gpt-oss-20b`, with local bge
 embeddings. A judge from the same model family can be biased toward the generator, so RAGAS numbers
-are a relative signal across configs, not an absolute score. `–` means not measured; RAGAS covers
+are a relative signal across configs, not an absolute score. In practice the judge gave every scored answer of the final config a faithfulness of 1.000. Treat that as a sanity check, not evidence of perfection. The deterministic numeric and citation checks are the stricter measures. `–` means not measured; RAGAS covers
 answered, answerable questions only.
 
 All configs are scored on the same questions: while a run is incomplete (Groq's free tier caps
@@ -206,8 +206,8 @@ The final config's full-dev numbers are in `reports/metrics/e2e_dev_D_full.json`
 <!-- METRICS:e2e -->
 | Config | n | RAGAS n | Faithfulness | Answer rel. | Ctx recall | Numeric acc. | Citation acc. | Abstention F1 | Adversarial pass | p50 ms | $ / 100 q |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| C +rerank | 42 | 0 | – | – | – | 0.933 | 0.556 | 1.000 | – | 2,666 | 0.000 |
-| D final | 42 | 0 | – | – | – | 0.933 | 0.556 | 1.000 | – | 2,319 | 0.000 |
+| C +rerank | 46 | 0 | – | – | – | 0.933 | 0.556 | 0.933 | 0.500 | 2,610 | 0.000 |
+| D final | 46 | 38 | 1.000 | 0.854 | 1.000 | 0.933 | 0.554 | 0.933 | 0.500 | 2,320 | 0.000 |
 <!-- /METRICS:e2e -->
 
 ![e2e ablation](reports/figures/e2e_ablation.png)
@@ -216,7 +216,7 @@ The final config's full-dev numbers are in `reports/metrics/e2e_dev_D_full.json`
 <!-- METRICS:test -->
 | Config | n | RAGAS n | Faithfulness | Answer rel. | Numeric acc. | Citation acc. | Citation cov. | Abstention F1 | Adversarial pass | p50 ms | p95 ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| D final | 20 | 1 | 1.000 | 0.987 | 0.917 | 0.552 | 0.948 | 0.857 | 1.000 | 2,518 | 4,667 |
+| D final | 20 | 16 | 1.000 | 0.993 | 0.917 | 0.552 | 0.948 | 0.857 | 1.000 | 2,518 | 4,667 |
 <!-- /METRICS:test -->
 
 ![abstention threshold](reports/figures/abstention_threshold_curve.png)

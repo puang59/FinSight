@@ -35,7 +35,7 @@ test split:
 <!-- METRICS:test -->
 | Config | n | RAGAS n | Faithfulness | Answer rel. | Numeric acc. | Citation acc. | Citation cov. | Abstention F1 | Adversarial pass | p50 ms | p95 ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| D final | 20 | 1 | 1.000 | 0.987 | 0.917 | 0.552 | 0.948 | 0.857 | 1.000 | 2,518 | 4,667 |
+| D final | 20 | 16 | 1.000 | 0.993 | 0.917 | 0.552 | 0.948 | 0.857 | 1.000 | 2,518 | 4,667 |
 <!-- /METRICS:test -->
 
 **Caveat:** with 20 test questions, a single question moves a rate by 5 points (3–10 points within a
