@@ -64,7 +64,7 @@ def main() -> None:
     with gzip.open(out / "chunks.jsonl.gz", "wt", encoding="utf-8") as f:
         for c in chunks:
             f.write(json.dumps(c, ensure_ascii=False, sort_keys=True) + "\n")
-    (out / "doc_pages.json").write_text(json.dumps(pages_n, indent=2))
+    (out / "doc_pages.json").write_text(json.dumps(pages_n, indent=2) + "\n")
     (out / "bundle.json").write_text(
         json.dumps(
             {"strategy": strategy, "n_chunks": len(chunks), "fixtures": args.fixtures}, indent=2

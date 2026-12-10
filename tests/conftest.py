@@ -54,12 +54,12 @@ def fixture_cfg(fixture_root: Path):  # noqa: ANN201
 
 @pytest.fixture(scope="session")
 def fixture_chunks(fixture_cfg) -> list[dict]:
-    """Parse + chunk (structure_512) the two fixture PDFs."""
+    """Parse + chunk (default strategy) the two fixture PDFs."""
     from finsight.ingest.chunking import chunk
     from finsight.ingest.parse_pdf import parse_document
 
     out: list[dict] = []
-    params = fixture_cfg.ingest.chunking.strategies["structure_512"]
+    params = fixture_cfg.ingest.chunking.strategies[fixture_cfg.retrieval.default_strategy]
     for doc in fixture_cfg.corpus.documents:
         pages, tables = parse_document(
             fixture_cfg.path(doc.local_path),
@@ -79,7 +79,7 @@ def fixture_index(fixture_cfg, fixture_chunks):
     """Embedded-Qdrant + BM25 index over the fixture chunks (real bge models; cached by HF)."""
     from finsight.index.build import build_index
 
-    return build_index(fixture_cfg, "structure_512", chunks=fixture_chunks)
+    return build_index(fixture_cfg, fixture_cfg.retrieval.default_strategy, chunks=fixture_chunks)
 
 
 @pytest.fixture(scope="session")
@@ -87,7 +87,7 @@ def fixture_retriever(fixture_cfg, fixture_index):
     """Retriever over the fixture index."""
     from finsight.retrieval.retriever import Retriever
 
-    return Retriever(fixture_cfg, "structure_512")
+    return Retriever(fixture_cfg, fixture_cfg.retrieval.default_strategy)
 
 
 @pytest.fixture(scope="session", autouse=True)

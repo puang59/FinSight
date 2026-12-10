@@ -99,6 +99,7 @@ class Answerer:
         t0 = time.perf_counter()
         gcfg = self.cfg.retrieval.guardrails
         input_flags = check_input(question, gcfg.max_question_chars)
+        pre_ms = retrieval.latency_ms.get("total", 0.0) if retrieval is not None else 0.0
         ret = retrieval or self.retrieve(question, filters, settings)
         latency = {
             "retrieve": sum(
@@ -130,7 +131,7 @@ class Answerer:
             base.abstained = True
             base.flags = summarize_flags(input_flags, ["low_retrieval_confidence"])
             latency["llm"] = 0.0
-            latency["total"] = (time.perf_counter() - t0) * 1000
+            latency["total"] = (time.perf_counter() - t0) * 1000 + pre_ms
             base.latency_ms = latency
             return base
         if self.llm is None:
@@ -169,7 +170,7 @@ class Answerer:
         if report.invalid_ids:
             flags.append("invalid_citation")
         latency["llm"] = (time.perf_counter() - llm_t) * 1000
-        latency["total"] = (time.perf_counter() - t0) * 1000
+        latency["total"] = (time.perf_counter() - t0) * 1000 + pre_ms
 
         if abstained:
             detail = ""

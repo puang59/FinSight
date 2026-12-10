@@ -40,6 +40,8 @@ def test_query_returns_schema_with_citations(client) -> None:
         assert "[S1]" in body["answer"]
     assert body["prompt_version"].startswith("answer-v")
     assert set(body["latency_ms"]) >= {"retrieve", "rerank", "total"}
+    lat = body["latency_ms"]
+    assert lat["total"] >= lat["rerank"] + lat["retrieve"] - 1.0
     assert "rerank" in body["debug"]["stages"]
 
 

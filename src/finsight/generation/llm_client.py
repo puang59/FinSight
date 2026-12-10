@@ -135,7 +135,7 @@ class LLMClient:
             reraise=True,
         )
         def _call() -> LLMResult:
-            self.limiter.acquire(len(system + user) // 3 + max_tokens)
+            self.limiter.acquire(len(system + user) // 4 + min(max_tokens, 400))
             return self.provider.generate(system, user, max_tokens)
 
         res = _call()
@@ -148,7 +148,7 @@ class LLMClient:
     def stream(self, system: str, user: str, max_tokens: int | None = None):  # noqa: ANN201
         """Yield text deltas; providers without streaming return the whole answer at once."""
         max_tokens = max_tokens or self.cfg.llm.max_tokens
-        self.limiter.acquire(len(system + user) // 3 + max_tokens)
+        self.limiter.acquire(len(system + user) // 4 + min(max_tokens, 400))
         fn = getattr(self.provider, "stream", None)
         if fn is None:  # pragma: no cover
             yield self.provider.generate(system, user, max_tokens).text

@@ -4,7 +4,7 @@ effort: low                     # only used by the anthropic provider
 timeout_s: 60
 max_retries: 5
 requests_per_minute: 25         # client-side limiter for free tiers
-tokens_per_minute: 7000         # Groq free tier: 8K TPM on gpt-oss models (0 = off)
+tokens_per_minute: 7600         # Groq free tier: 8K TPM on gpt-oss models (0 = off)
 cache_dir: .cache/llm
 use_cache: false                # eval runs turn this on
 

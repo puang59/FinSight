@@ -103,7 +103,7 @@ def test_rerank_rrf_fusion_mode(fixture_cfg, fixture_index) -> None:
 
     cfg = fixture_cfg.model_copy(deep=True)
     cfg.retrieval.reranker.fusion = "rrf"
-    r = Retriever(cfg, "structure_512")
+    r = Retriever(cfg, cfg.retrieval.default_strategy)
     res = r.search("liquidity coverage ratio", mode="hybrid_rerank", k=3)
     assert 0 < len(res.results) <= 3
     assert all("rerank_sigmoid" in x.extra for x in res.results)
