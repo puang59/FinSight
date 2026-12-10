@@ -1,0 +1,5 @@
+{
+  "strategy": "recursive_512",
+  "n_chunks": 3681,
+  "fixtures": false
+}
