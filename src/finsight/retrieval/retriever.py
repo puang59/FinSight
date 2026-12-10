@@ -116,8 +116,20 @@ class Retriever:
                 results = fused[:k]
             else:
                 with timed(lat, "rerank"):
-                    results = self.reranker.rerank(query, fused[:top_n], k)
-                cands["rerank"] = results
+                    reranked = self.reranker.rerank(query, fused[:top_n], top_n)
+                if rc.reranker.fusion == "rrf":
+                    # cross-encoder order as a third vote, so it cannot single-handedly
+                    # override strong lexical/dense agreement
+                    by_id = {r.chunk_id: r.extra for r in reranked}
+                    three = rrf([cands["dense"], cands["bm25"], reranked], rc.fusion.rrf_k)
+                    results = []
+                    for r in [x for x in three if x.chunk_id in by_id][:k]:
+                        ex = by_id[r.chunk_id]
+                        r.extra.update({k2: ex[k2] for k2 in ("rerank_raw", "rerank_sigmoid")})
+                        results.append(r)
+                else:
+                    results = reranked[:k]
+                cands["rerank"] = reranked
         lat["total"] = (time.perf_counter() - t0) * 1000
         return RetrievalResult(
             query=query,

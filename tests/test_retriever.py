@@ -96,3 +96,15 @@ class TestFilterExtraction:
         assert m.company == ["A"] and m.fiscal_year == [2025]
         assert merge_filters(None, sug) == sug
         assert merge_filters(exp, None) == exp
+
+
+def test_rerank_rrf_fusion_mode(fixture_cfg, fixture_index) -> None:
+    from finsight.retrieval.retriever import Retriever
+
+    cfg = fixture_cfg.model_copy(deep=True)
+    cfg.retrieval.reranker.fusion = "rrf"
+    r = Retriever(cfg, "structure_512")
+    res = r.search("liquidity coverage ratio", mode="hybrid_rerank", k=3)
+    assert 0 < len(res.results) <= 3
+    assert all("rerank_sigmoid" in x.extra for x in res.results)
+    assert res.results[0].source == "rrf" and res.top_rerank_score is not None

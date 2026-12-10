@@ -33,6 +33,7 @@ class RetrievalExperiment:
     k_candidates: int | None = None
     rerank_top_n: int | None = None
     bm25_overrides: dict[str, Any] = field(default_factory=dict)
+    reranker_overrides: dict[str, Any] = field(default_factory=dict)
 
 
 def default_experiments(cfg: AppConfig) -> list[RetrievalExperiment]:
@@ -66,6 +67,35 @@ def default_experiments(cfg: AppConfig) -> list[RetrievalExperiment]:
         )
         for n in (10, 20, 30, 50)
     ]
+    bge, mini = "BAAI/bge-reranker-base", "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    exps += [
+        RetrievalExperiment(
+            "reranker",
+            f"{name}_{fusion}",
+            best,
+            "hybrid_rerank",
+            reranker_overrides={"model": model, "fusion": fusion},
+        )
+        for name, model in (("bge-base", bge), ("minilm", mini))
+        for fusion in ("replace", "rrf")
+    ]
+    # combine the best settings from the groups above (all chosen on dev)
+    exps += [
+        RetrievalExperiment(
+            "combined",
+            f"{strat}|{name}-{fu}|pool{n}",
+            strat,
+            "hybrid_rerank",
+            rerank_top_n=n,
+            reranker_overrides={"model": model, "fusion": fu},
+        )
+        for strat in ("structure_512", "recursive_512")
+        for name, model, fu, n in (
+            ("bge-base", bge, "replace", 20),
+            ("minilm", mini, "rrf", 20),
+            ("minilm", mini, "replace", 20),
+        )
+    ]
     exps += [
         RetrievalExperiment(
             "bm25_stemming", f"stem_{s}", best, "bm25", bm25_overrides={"stemming": s}
@@ -82,7 +112,12 @@ def _retriever_for(
     from finsight.index.build import bm25_path
     from finsight.retrieval.retriever import Retriever
 
-    key = (exp.strategy, exp.embed_model, json.dumps(exp.bm25_overrides, sort_keys=True))
+    key = (
+        exp.strategy,
+        exp.embed_model,
+        json.dumps(exp.bm25_overrides, sort_keys=True),
+        json.dumps(exp.reranker_overrides, sort_keys=True),
+    )
     if key not in cache:
         bm25 = BM25Store.load(bm25_path(cfg, exp.strategy))
         if exp.bm25_overrides:
@@ -90,7 +125,15 @@ def _retriever_for(
             rebuilt = BM25Store(new_cfg)
             rebuilt.build(bm25.chunks)
             bm25 = rebuilt
-        cache[key] = Retriever(cfg, exp.strategy, embed_model=exp.embed_model, bm25=bm25)
+        r = Retriever(cfg, exp.strategy, embed_model=exp.embed_model, bm25=bm25)
+        if exp.reranker_overrides:
+            from finsight.retrieval.rerank import Reranker
+
+            rcfg = cfg.retrieval.reranker.model_copy(update=exp.reranker_overrides)
+            r.reranker = Reranker(rcfg, r.embedder.cfg.device)
+            r.cfg = cfg.model_copy(deep=True)
+            r.cfg.retrieval.reranker = rcfg
+        cache[key] = r
     return cache[key]
 
 
@@ -157,6 +200,23 @@ def run_retrieval_eval(
     return summary, per_cat
 
 
+def _merge(path: Path, new: list[dict[str, Any]], groups: list[str]) -> list[dict[str, Any]]:
+    """Existing CSV rows of other groups + the new rows (group order preserved)."""
+    if not path.exists():
+        return new
+    with path.open() as f:
+        old = [r for r in csv.DictReader(f) if r["group"] not in groups]
+    keys = list(new[0].keys()) if new else []
+
+    def num(v: str) -> Any:
+        try:
+            return float(v)
+        except ValueError:
+            return v
+
+    return [{k: num(r.get(k, "")) for k in keys} for r in old] + new
+
+
 def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
     """Write dict rows to CSV."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -215,6 +275,13 @@ def main() -> None:
             exps = [e for e in exps if e.group in args.groups]
         summary, per_cat = run_retrieval_eval(cfg, records, exps)
         suffix = "" if args.split == "dev" else f"_{args.split}"
+        if args.groups:  # merge into existing results instead of overwriting other groups
+            summary = _merge(
+                reports / "metrics" / f"retrieval_ablation{suffix}.csv", summary, args.groups
+            )
+            per_cat = _merge(
+                reports / "metrics" / f"retrieval_by_category{suffix}.csv", per_cat, args.groups
+            )
         write_csv(reports / "metrics" / f"retrieval_ablation{suffix}.csv", summary)
         write_csv(reports / "metrics" / f"retrieval_by_category{suffix}.csv", per_cat)
         plot_retrieval(summary, reports / "figures" / f"retrieval_ablation{suffix}.png")

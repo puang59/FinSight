@@ -25,6 +25,8 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query"]
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/build_eval_set.py" = ["E501"]  # long question strings (data)
+"scripts/build_notebooks.py" = ["E501"]  # notebook cell sources
+"scripts/update_readme_metrics.py" = ["E501"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["finsight"]

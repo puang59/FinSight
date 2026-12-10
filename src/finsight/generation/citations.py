@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -22,6 +23,16 @@ class CitationReport:
     invalid_ids: list[str]
     citations: list[dict[str, Any]] = field(default_factory=list)
     coverage: float = 1.0
+
+
+_BRACKETS = re.compile(r"[【［〔\[]\s*(S\d+(?:\s*[,;，、]\s*S\d+)*)\s*[】］〕\]]")
+
+
+def normalize_answer(text: str) -> str:
+    """NFKC + canonical '[S1]' markers (some models emit 【S1】 or full-width brackets)."""
+    text = unicodedata.normalize("NFKC", text)
+    text = _BRACKETS.sub(lambda m: "[" + re.sub(r"\s*[,;，、]\s*", ", ", m.group(1)) + "]", text)
+    return text.strip()
 
 
 def parse_markers(text: str) -> list[str]:
@@ -84,6 +95,7 @@ def validate_citations(
 ) -> CitationReport:
     """Parse markers, strip invalid ids, and build citation records with snippets."""
     scores = scores or {}
+    answer = normalize_answer(answer)
     cited = parse_markers(answer)
     invalid = [s for s in cited if s not in sources]
     clean = strip_invalid(answer, set(sources)) if invalid else answer

@@ -72,3 +72,10 @@ def test_cited_page_contains_snippet(fixture_chunks) -> None:
         page_text = " ".join(d[cit["page"] - 1].get_text().split())
     assert "118.6%" in cit["snippet"]
     assert "118.6%" in page_text
+
+
+def test_fullwidth_brackets_normalized() -> None:
+    sources = {"S1": src(1, "Employees were 130,957 at March 31, 2025.")}
+    rep = validate_citations("Staff fell to 130,957 employees【S1】. Also ［S1］", sources)
+    assert rep.cited_ids == ["S1"] and "[S1]" in rep.answer and "【" not in rep.answer
+    assert " " not in rep.answer

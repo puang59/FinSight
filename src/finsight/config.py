@@ -160,6 +160,7 @@ class FusionConfig(BaseModel):
 class RerankerConfig(BaseModel):
     model: str
     fallback_model: str | None = None
+    fusion: Literal["replace", "rrf"] = "replace"  # rrf: rerank list is a 3rd RRF vote
     batch_size: int = 16
     max_length: int = 512
 

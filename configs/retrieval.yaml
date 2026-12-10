@@ -1,4 +1,4 @@
-default_strategy: structure_512
+default_strategy: recursive_512   # best Recall@5 on dev (see reports/metrics/retrieval_ablation.csv)
 default_mode: hybrid_rerank
 
 index:
@@ -29,15 +29,16 @@ fusion:
 
 reranker:
   model: BAAI/bge-reranker-base
-  fallback_model: cross-encoder/ms-marco-MiniLM-L-6-v2
+  fallback_model: cross-encoder/ms-marco-MiniLM-L-6-v2   # ~5x faster; lower Recall@5 on dev
+  fusion: replace              # replace | rrf (rerank order as a 3rd RRF vote)
   batch_size: 16
   max_length: 512
 
 k_candidates: 30               # per retriever before fusion
-rerank_top_n: 30               # fused candidates passed to the reranker
+rerank_top_n: 20               # fused candidates passed to the reranker (20 beat 10/30/50 on dev)
 top_k_final: 5
 
 guardrails:
-  abstain_threshold: 0.05      # sigmoid(rerank score) below this => abstain before calling the LLM
+  abstain_threshold: 0.28      # sigmoid(top rerank score) below this => abstain before the LLM (tuned on dev, max abstention F1)
   max_question_chars: 500
   ungrounded_action: retry     # retry | abstain

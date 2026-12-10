@@ -37,21 +37,21 @@ CONFIGS: dict[str, dict[str, Any]] = {
     },
     "B": {
         "label": "B hybrid",
-        "strategy": "structure_512",
+        "strategy": None,  # None = the dev-selected default chunking
         "mode": "hybrid",
         "guardrails": False,
         "prompt": "grounded",
     },
     "C": {
         "label": "C +rerank",
-        "strategy": "structure_512",
+        "strategy": None,
         "mode": "hybrid_rerank",
         "guardrails": False,
         "prompt": "grounded",
     },
     "D": {
         "label": "D final",
-        "strategy": "structure_512",
+        "strategy": None,
         "mode": "hybrid_rerank",
         "guardrails": True,
         "prompt": "grounded",
@@ -86,7 +86,7 @@ def run_config(cfg: AppConfig, records: list[EvalRecord], name: str, split: str)
     todo = [r for r in records if r.qid not in done]
     log.info("config %s: %d done, %d to go", name, len(done), len(todo))
     if todo:
-        retriever = Retriever(cfg, spec["strategy"])
+        retriever = Retriever(cfg, spec["strategy"] or cfg.retrieval.default_strategy)
         answerer = Answerer(cfg, retriever, LLMClient(cfg))
         settings = AnswerSettings(
             mode=spec["mode"], guardrails=spec["guardrails"], prompt=spec["prompt"]

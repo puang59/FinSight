@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import atexit
 import logging
 import uuid
 from typing import Any
@@ -44,6 +45,9 @@ def close_clients() -> None:
     for c in _CLIENTS.values():
         c.close()
     _CLIENTS.clear()
+
+
+atexit.register(close_clients)  # avoid noisy embedded-Qdrant errors at interpreter shutdown
 
 
 def model_short(model: str) -> str:
