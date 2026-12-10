@@ -50,3 +50,50 @@ def fixture_cfg(fixture_root: Path):  # noqa: ANN201
 
     os.environ.pop("QDRANT_URL", None)
     return load_config(fixture_root)
+
+
+@pytest.fixture(scope="session")
+def fixture_chunks(fixture_cfg) -> list[dict]:
+    """Parse + chunk (structure_512) the two fixture PDFs."""
+    from finsight.ingest.chunking import chunk
+    from finsight.ingest.parse_pdf import parse_document
+
+    out: list[dict] = []
+    params = fixture_cfg.ingest.chunking.strategies["structure_512"]
+    for doc in fixture_cfg.corpus.documents:
+        pages, tables = parse_document(
+            fixture_cfg.path(doc.local_path),
+            doc.doc_id,
+            fixture_cfg.ingest.parse,
+            fixture_cfg.ingest.tables,
+        )
+        out.extend(
+            c.model_dump()
+            for c in chunk(doc, [p.to_json() for p in pages], [t.to_json() for t in tables], params)
+        )
+    return out
+
+
+@pytest.fixture(scope="session")
+def fixture_index(fixture_cfg, fixture_chunks):
+    """Embedded-Qdrant + BM25 index over the fixture chunks (real bge models; cached by HF)."""
+    from finsight.index.build import build_index
+
+    return build_index(fixture_cfg, "structure_512", chunks=fixture_chunks)
+
+
+@pytest.fixture(scope="session")
+def fixture_retriever(fixture_cfg, fixture_index):
+    """Retriever over the fixture index."""
+    from finsight.retrieval.retriever import Retriever
+
+    return Retriever(fixture_cfg, "structure_512")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _close_qdrant():
+    """Close embedded Qdrant clients before interpreter shutdown."""
+    yield
+    from finsight.index.vector_store import close_clients
+
+    close_clients()
