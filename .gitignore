@@ -38,3 +38,4 @@ hf_cache/
 *.safetensors
 *.bin
 *.pt
+reports/metrics/e2e_runs/old/

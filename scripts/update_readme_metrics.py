@@ -13,9 +13,18 @@ ROOT = Path(__file__).resolve().parents[1]
 M = ROOT / "reports" / "metrics"
 
 
-def _fmt(v: object, pct: bool = False) -> str:
+INT_KEYS = {"n", "ragas_n", "Cases"}
+MS_KEYS = {"latency_p50_ms", "latency_p95_ms", "llm_latency_p50_ms"}
+
+
+def _fmt(v: object, pct: bool = False, key: str = "") -> str:
     if v in (None, ""):
         return "–"
+    if key in INT_KEYS or key in MS_KEYS:
+        try:
+            return f"{float(v):,.0f}"  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return str(v)
     try:
         f = float(v)  # type: ignore[arg-type]
     except (TypeError, ValueError):
@@ -30,7 +39,7 @@ def table(rows: list[dict], cols: list[tuple[str, str]]) -> str:
     body = [
         "| "
         + " | ".join(
-            _fmt(r.get(k)) if k not in ("config", "group", "category") else str(r.get(k, ""))
+            _fmt(r.get(k), key=k) if k not in ("config", "group", "category") else str(r.get(k, ""))
             for k, _ in cols
         )
         + " |"
@@ -41,8 +50,6 @@ def table(rows: list[dict], cols: list[tuple[str, str]]) -> str:
 
 def retrieval_table() -> str:
     rows = list(csv.DictReader((M / "retrieval_ablation.csv").open()))
-    for r in rows:
-        r["latency_p50_ms"] = f"{float(r['latency_p50_ms']):.0f} ms"
     return table(
         rows,
         [
@@ -53,7 +60,7 @@ def retrieval_table() -> str:
             ("recall@5", "Recall@5"),
             ("mrr", "MRR"),
             ("ndcg@5", "nDCG@5"),
-            ("latency_p50_ms", "p50 latency"),
+            ("latency_p50_ms", "p50 ms"),
         ],
     )
 
@@ -65,6 +72,7 @@ def e2e_table() -> str:
         [
             ("config", "Config"),
             ("n", "n"),
+            ("ragas_n", "RAGAS n"),
             ("faithfulness", "Faithfulness"),
             ("answer_relevancy", "Answer rel."),
             ("context_recall", "Ctx recall"),
@@ -89,6 +97,7 @@ def e2e_table_from(rows: list[dict]) -> str:
         [
             ("config", "Config"),
             ("n", "n"),
+            ("ragas_n", "RAGAS n"),
             ("faithfulness", "Faithfulness"),
             ("answer_relevancy", "Answer rel."),
             ("numeric_accuracy", "Numeric acc."),
@@ -110,7 +119,7 @@ def failures_table() -> str:
     return table(
         [{"category": k, "n": v} for k, v in c.most_common()],
         [("category", "Failure label"), ("n", "Cases")],
-    ).replace(".000", "")
+    )
 
 
 RENDERERS = {

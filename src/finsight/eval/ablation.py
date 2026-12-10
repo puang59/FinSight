@@ -188,6 +188,7 @@ def summarize(rows: list[dict[str, Any]], name: str) -> dict[str, Any]:
             [1.0 if "unsupported_number" in r["flags"] else 0.0 for r in answered]
         ),
     }
+    out["ragas_n"] = sum(1 for r in rows if r.get("ragas"))  # RAGAS covers answered rows only
     for m in ("faithfulness", "answer_relevancy", "context_precision", "context_recall"):
         out[m] = _mean([r.get("ragas", {}).get(m) for r in rows])
     out.update(

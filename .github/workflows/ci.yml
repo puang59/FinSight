@@ -102,3 +102,18 @@ jobs:
               print(body["answer"][:200], body["citations"][:1])
               assert body["citations"] or body["abstained"]
           PY
+      - name: Streamlit AppTest (UI in-process, click an example question)
+        env:
+          LLM_PROVIDER: fake
+        run: |
+          python - <<'PY'
+          from streamlit.testing.v1 import AppTest
+          at = AppTest.from_file("app/streamlit_app.py", default_timeout=600)
+          at.run()
+          assert not at.exception, [e.value for e in at.exception]
+          btn = next(b for b in at.button if "net interest margin" in b.label)
+          btn.click().run()
+          assert not at.exception, [e.value for e in at.exception]
+          assert any("[S1]" in m.value for m in at.markdown), "no cited answer rendered"
+          print("AppTest OK")
+          PY
