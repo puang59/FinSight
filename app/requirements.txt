@@ -1,0 +1,22 @@
+# Streamlit Community Cloud (in-process, torch-free 'lite' profile).
+# Streamlit Cloud reads the requirements file next to the entrypoint (app/).
+streamlit==1.68.0
+pandas==3.1.2
+httpx==0.29.0
+fastapi==0.166.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+pyyaml==6.0.4
+numpy==2.4.6
+qdrant-client==1.20.0
+rank-bm25==0.2.2
+fastembed==0.9.1
+onnxruntime==1.32.0
+huggingface-hub==1.33.0   # fastembed requires <2.0 (the torch stack needs >=2.4, so it lives in a separate env)
+groq==1.7.0
+diskcache==5.6.3
+tenacity==9.1.4
+tiktoken==0.14.0
+pymupdf==2.2
+requests==2.34.2
+python-multipart==0.0.34

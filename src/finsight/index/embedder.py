@@ -14,6 +14,14 @@ log = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=4)
+def _load_onnx(name: str):  # noqa: ANN202
+    from fastembed import TextEmbedding
+
+    log.info("loading ONNX embedder %s (fastembed)", name)
+    return TextEmbedding(name)
+
+
+@lru_cache(maxsize=4)
 def _load_model(name: str, device: str):  # noqa: ANN202
     from sentence_transformers import SentenceTransformer
 
@@ -36,6 +44,8 @@ class Embedder:
     @property
     def dim(self) -> int:
         """Embedding dimension."""
+        if self.cfg.backend == "onnx":
+            return int(len(self._encode(["dim"])[0]))
         m = self.model
         get_dim = getattr(m, "get_embedding_dimension", None) or m.get_sentence_embedding_dimension
         return int(get_dim())
@@ -50,6 +60,14 @@ class Embedder:
         return f"{self.query_prefix}{query}"
 
     def _encode(self, texts: list[str], show_progress: bool = False) -> np.ndarray:
+        if self.cfg.backend == "onnx":
+            vecs = np.asarray(
+                list(_load_onnx(self.model_name).embed(texts, batch_size=self.cfg.batch_size)),
+                dtype=np.float32,
+            )
+            if self.cfg.normalize:
+                vecs /= np.linalg.norm(vecs, axis=1, keepdims=True) + 1e-12
+            return vecs
         vecs = self.model.encode(
             texts,
             batch_size=self.cfg.batch_size,
@@ -63,7 +81,8 @@ class Embedder:
         """Embed passages, using the disk cache keyed by (model, sha256(text))."""
         out: list[np.ndarray | None] = [None] * len(texts)
         missing: list[int] = []
-        keys = [f"{self.model_name}:{sha256_text(t)}" for t in texts]
+        tag = self.model_name + (":onnx" if self.cfg.backend == "onnx" else "")
+        keys = [f"{tag}:{sha256_text(t)}" for t in texts]
         if self.cache is not None:
             for i, k in enumerate(keys):
                 hit = self.cache.get(k)

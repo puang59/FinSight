@@ -96,8 +96,21 @@ def ensure_index(cfg: AppConfig) -> None:
         return
     if not bundle.exists():
         return  # nothing to build from; Retriever will raise a clear error
-    log.info("index missing; building %s from %s", strategy, bundle)  # pragma: no cover
-    build_index(cfg, strategy, chunks=load_chunks(cfg, strategy, bundle))  # pragma: no cover
+    from finsight.index.build import load_precomputed
+
+    chunks = load_chunks(cfg, strategy, bundle)
+    emb = cfg.retrieval.embedder
+    tag = emb.model + (":onnx" if emb.backend == "onnx" else "")
+    vecs = None
+    for name in ("vectors_lite.npz", "vectors.npz"):
+        vecs = vecs if vecs is not None else load_precomputed(bundle.parent / name, chunks, tag)
+    log.info(
+        "index missing; building %s from %s (precomputed vectors: %s)",
+        strategy,
+        bundle,
+        vecs is not None,
+    )
+    build_index(cfg, strategy, chunks=chunks, vectors=vecs)
 
 
 def build_state(cfg: AppConfig, warmup: bool = True) -> AppState:

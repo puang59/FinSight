@@ -10,15 +10,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  # The live demo is on Streamlit Community Cloud, which redeploys automatically from `main`
+  # (in-process engine, torch-free `lite` profile). Hugging Face Docker Spaces now require a PRO
+  # plan, so this job is kept for teams that have one and runs only on manual dispatch.
   huggingface:
-    # Free demo: two Docker Spaces (API + UI). Needs secrets HF_TOKEN, HF_API_SPACE, HF_UI_SPACE
-    if: >-
-      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    # Two Docker Spaces (API + UI). Needs secrets HF_TOKEN, HF_API_SPACE, HF_UI_SPACE
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     env:
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
       HF_API_SPACE: ${{ secrets.HF_API_SPACE }}   # e.g. <user>/finsight-api
       HF_UI_SPACE: ${{ secrets.HF_UI_SPACE }}     # e.g. <user>/finsight
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}   # stored as a private Space secret
+      REPO_URL: https://github.com/${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
       - name: Skip when secrets are missing

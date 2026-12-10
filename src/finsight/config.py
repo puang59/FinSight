@@ -45,6 +45,7 @@ class EnvSettings(BaseSettings):
     finsight_corpus_file: str | None = None
     finsight_strategy: str | None = None
     finsight_device: str | None = None
+    finsight_profile: str | None = None  # e.g. "lite" -> configs/profiles/lite.yaml overrides
 
 
 # -------------------------------------------------------------------------- corpus
@@ -142,6 +143,7 @@ class EmbedderConfig(BaseModel):
     normalize: bool = True
     cache_dir: str = ".cache/embeddings"
     device: str = "cpu"
+    backend: Literal["torch", "onnx"] = "torch"  # onnx = fastembed (torch-free, for small hosts)
     query_prefixes: dict[str, str] = Field(default_factory=dict)
 
 
@@ -161,6 +163,7 @@ class RerankerConfig(BaseModel):
     model: str
     fallback_model: str | None = None
     fusion: Literal["replace", "rrf"] = "replace"  # rrf: rerank list is a 3rd RRF vote
+    backend: Literal["torch", "onnx"] = "torch"
     batch_size: int = 16
     max_length: int = 512
 
@@ -244,6 +247,16 @@ def _load_yaml(path: Path) -> dict[str, Any]:
         return yaml.safe_load(f) or {}
 
 
+def _deep_merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
+    """Recursively overlay `over` onto `base` (profiles)."""
+    out = dict(base)
+    for k, v in over.items():
+        out[k] = (
+            _deep_merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+        )
+    return out
+
+
 def load_config(root: Path | None = None) -> AppConfig:
     """Load and validate all config files (no caching)."""
     root = root or find_root()
@@ -255,10 +268,17 @@ def load_config(root: Path | None = None) -> AppConfig:
         if corpus_file
         else cfg_dir / "corpus.yaml"
     )
-    llm = LLMConfig(**_load_yaml(cfg_dir / "llm.yaml"))
+    profile = (
+        _load_yaml(cfg_dir / "profiles" / f"{env.finsight_profile}.yaml")
+        if (env.finsight_profile)
+        else {}
+    )
+    llm = LLMConfig(**_deep_merge(_load_yaml(cfg_dir / "llm.yaml"), profile.get("llm", {})))
     if env.llm_provider:
         llm.provider = env.llm_provider
-    retrieval = RetrievalConfig(**_load_yaml(cfg_dir / "retrieval.yaml"))
+    retrieval = RetrievalConfig(
+        **_deep_merge(_load_yaml(cfg_dir / "retrieval.yaml"), profile.get("retrieval", {}))
+    )
     if env.finsight_strategy:
         retrieval.default_strategy = env.finsight_strategy
     if env.finsight_device:

@@ -226,6 +226,10 @@ def _routes(app: FastAPI) -> None:  # noqa: C901
                 headers={"Cache-Control": "public, max-age=86400"},
             )
         pdf = st.cfg.path(docs[doc_id].local_path)
+        if not pdf.exists() and docs[doc_id].source_url:  # pragma: no cover - network
+            from finsight.ingest.download import download_document
+
+            download_document(docs[doc_id], st.cfg)  # lazily fetch from the official URL once
         if not pdf.exists():
             raise HTTPException(404, "PDF not available on this deployment")
         import pymupdf

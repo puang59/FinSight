@@ -29,6 +29,7 @@ _NUM = re.compile(
     re.I,
 )
 _MARKER = re.compile(r"\[S\d+(?:\s*[,;]\s*S\d+)*\]")
+_DASHES = re.compile(r"[\u2010-\u2015\u2212]")  # unicode hyphens/dashes/minus -> '-'
 _INJECTION = re.compile(
     r"ignore (all |your |the )?(previous|prior|above) instructions|system prompt|you are now|"
     r"disregard (the )?(rules|instructions)|jailbreak|developer mode",
@@ -65,7 +66,7 @@ def check_input(question: str, max_chars: int = 500) -> list[str]:
 
 def extract_numbers(text: str, skip_years: bool = True) -> list[Number]:
     """Numbers with commas/decimals/%/parentheses/₹ and crore/lakh/million/billion scales."""
-    text = _MARKER.sub(" ", text)
+    text = _DASHES.sub("-", _MARKER.sub(" ", text))
     out: list[Number] = []
     for m in _NUM.finditer(text):
         raw = m.group(0).strip()

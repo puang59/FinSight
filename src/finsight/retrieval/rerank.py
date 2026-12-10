@@ -32,6 +32,14 @@ def _load(model: str, max_length: int, device: str):  # noqa: ANN202
     )
 
 
+@lru_cache(maxsize=2)
+def _load_onnx(model: str):  # noqa: ANN202
+    from fastembed.rerank.cross_encoder import TextCrossEncoder
+
+    log.info("loading ONNX reranker %s (fastembed)", model)
+    return TextCrossEncoder(model)
+
+
 class Reranker:
     """Scores (query, chunk.text) pairs; returns raw logits + sigmoid-normalized scores."""
 
@@ -47,6 +55,9 @@ class Reranker:
         """Raw relevance logits."""
         if not texts:
             return []
+        if self.cfg.backend == "onnx":
+            enc = _load_onnx(self.cfg.model)
+            return [float(x) for x in enc.rerank(query, texts, batch_size=self.cfg.batch_size)]
         out = self.model.predict(
             [(query, t) for t in texts], batch_size=self.cfg.batch_size, show_progress_bar=False
         )

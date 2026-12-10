@@ -127,6 +127,8 @@ class LLMClient:
                 res.extra["cached"] = True
                 return res
 
+        queued = 0.0
+
         @retry(
             retry=retry_if_exception(lambda e: isinstance(e, ProviderError) and e.retryable),
             stop=stop_after_attempt(self.cfg.llm.max_retries),
@@ -135,10 +137,14 @@ class LLMClient:
             reraise=True,
         )
         def _call() -> LLMResult:
+            nonlocal queued
+            t = time.perf_counter()
             self.limiter.acquire(len(system + user) // 4 + min(max_tokens, 400))
+            queued += (time.perf_counter() - t) * 1000
             return self.provider.generate(system, user, max_tokens)
 
         res = _call()
+        res.extra["queue_ms"] = queued  # client-side rate-limit wait, excluded from latency
         self.total_in += res.input_tokens
         self.total_out += res.output_tokens
         if self.cache is not None:

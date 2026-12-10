@@ -142,6 +142,8 @@ class Answerer:
         user, mapping = build_user_prompt(self.user_tmpl.text, question, chunks)
         llm_t = time.perf_counter()
         res = self.llm.generate(system.text, user)
+        queue_ms = float(res.extra.get("queue_ms", 0.0))
+        llm_ms = res.latency_ms
         tokens_in, tokens_out = res.input_tokens, res.output_tokens
         flags: list[str] = list(input_flags)
         warnings: list[str] = []
@@ -154,6 +156,8 @@ class Answerer:
                 flags.append("ungrounded")
                 if gcfg.ungrounded_action == "retry":
                     res = self.llm.generate(system.text + "\n\n" + self.strict.text, user)
+                    queue_ms += float(res.extra.get("queue_ms", 0.0))
+                    llm_ms += res.latency_ms
                     tokens_in += res.input_tokens
                     tokens_out += res.output_tokens
                     report = validate_citations(res.text, mapping, scores)
@@ -169,8 +173,11 @@ class Answerer:
                     warnings.append("Numbers not found in the cited sources: " + ", ".join(bad))
         if report.invalid_ids:
             flags.append("invalid_citation")
-        latency["llm"] = (time.perf_counter() - llm_t) * 1000
-        latency["total"] = (time.perf_counter() - t0) * 1000 + pre_ms
+        # provider-measured model time; client-side free-tier queueing is reported separately
+        latency["llm"] = llm_ms
+        latency["queue"] = queue_ms
+        wall = (time.perf_counter() - llm_t) * 1000
+        latency["total"] = (time.perf_counter() - t0) * 1000 + pre_ms - wall + llm_ms
 
         if abstained:
             detail = ""

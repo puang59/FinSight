@@ -40,7 +40,10 @@ serve:
 	uvicorn finsight.api.main:app --reload --port 8080
 
 ui:
-	streamlit run app/streamlit_app.py
+	API_URL=$${API_URL:-http://localhost:8080} streamlit run app/streamlit_app.py
+
+ui-inprocess:
+	FINSIGHT_PROFILE=lite streamlit run app/streamlit_app.py
 
 qdrant:
 	docker run -p 6333:6333 -v $(PWD)/data/qdrant:/qdrant/storage qdrant/qdrant:v1.20.3

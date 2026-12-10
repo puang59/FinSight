@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +13,6 @@ import httpx
 import pandas as pd
 import streamlit as st
 
-API_URL = os.environ.get("API_URL", "http://localhost:8080").rstrip("/")
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = Path(os.environ.get("REPORTS_DIR", ROOT / "reports"))
 TIMEOUT = httpx.Timeout(120.0, connect=10.0)
@@ -28,11 +28,56 @@ EXAMPLES = [
 st.set_page_config(page_title="FinSight", page_icon="📑", layout="wide")
 
 
+def _bootstrap_env() -> None:
+    """Streamlit Cloud secrets -> env vars (GROQ_API_KEY etc.); never echoed."""
+    try:
+        for k, v in st.secrets.items():
+            if isinstance(v, str | int | float | bool):
+                os.environ.setdefault(k, str(v))
+    except Exception:  # noqa: BLE001 - no secrets file locally
+        pass
+
+
+_bootstrap_env()
+API_URL = os.environ.get("API_URL", "").rstrip("/")
+IN_PROCESS = not API_URL
+
+
+@st.cache_resource(
+    show_spinner="Loading models and index (first visit after a sleep takes ~1 min)…"
+)
+def get_client() -> httpx.Client:
+    """HTTP client for a remote API, or the same FastAPI app running in-process.
+
+    In-process mode (no API_URL, e.g. Streamlit Community Cloud) uses the torch-free `lite`
+    profile and indexes the committed deploy bundle with its precomputed vectors.
+    """
+    if not IN_PROCESS:
+        return httpx.Client(base_url=API_URL, timeout=TIMEOUT)
+    for k, v in {
+        "FINSIGHT_ROOT": str(ROOT),
+        "FINSIGHT_PROFILE": "lite",
+        "FINSIGHT_CORPUS_FILE": "data/deploy/corpus.yaml",
+        "QDRANT_PATH": "/tmp/finsight_qdrant",
+        "LLM_PROVIDER": "groq",
+        "RATE_LIMIT_PER_MIN": "30",
+    }.items():
+        os.environ.setdefault(k, v)
+    sys.path.insert(0, str(ROOT / "src"))
+    from fastapi.testclient import TestClient
+
+    from finsight.api.main import create_app
+
+    client = TestClient(create_app())
+    client.__enter__()  # runs the FastAPI lifespan: loads models + index once
+    return client
+
+
 # ------------------------------------------------------------------------ API calls
 @st.cache_data(ttl=60, show_spinner=False)
 def api_get(path: str) -> Any:
     """GET JSON from the API (cached for a minute)."""
-    r = httpx.get(f"{API_URL}{path}", timeout=TIMEOUT)
+    r = get_client().get(path)
     r.raise_for_status()
     return r.json()
 
@@ -41,7 +86,7 @@ def api_get(path: str) -> Any:
 def page_png(doc_id: str, page: int) -> bytes | None:
     """Rendered PDF page from the API (None if unavailable)."""
     try:
-        r = httpx.get(f"{API_URL}/documents/{doc_id}/pages/{page}", timeout=TIMEOUT)
+        r = get_client().get(f"/documents/{doc_id}/pages/{page}")
         return r.content if r.status_code == 200 else None
     except httpx.HTTPError:
         return None
@@ -52,7 +97,7 @@ def stream_answer(payload: dict[str, Any], placeholder: Any) -> dict[str, Any]:
     result: dict[str, Any] = {"answer": "", "sources": [], "debug": None}
     text = ""
     event = None
-    with httpx.stream("POST", f"{API_URL}/query/stream", json=payload, timeout=TIMEOUT) as r:
+    with get_client().stream("POST", "/query/stream", json=payload) as r:
         if r.status_code != 200:
             body = r.read().decode(errors="replace")
             return {"error": f"API error {r.status_code}: {body[:300]}"}
@@ -79,7 +124,7 @@ def stream_answer(payload: dict[str, Any], placeholder: Any) -> dict[str, Any]:
 
 def retrieve_only(payload: dict[str, Any]) -> dict[str, Any]:
     """Fallback when the API has no LLM: show the sources only."""
-    r = httpx.post(f"{API_URL}/retrieve", json=payload, timeout=TIMEOUT)
+    r = get_client().post("/retrieve", json=payload)
     r.raise_for_status()
     return r.json()
 
@@ -87,9 +132,7 @@ def retrieve_only(payload: dict[str, Any]) -> dict[str, Any]:
 def send_feedback(request_id: str, rating: str) -> None:
     """POST /feedback (best effort)."""
     try:
-        httpx.post(
-            f"{API_URL}/feedback", json={"request_id": request_id, "rating": rating}, timeout=10
-        )
+        get_client().post("/feedback", json={"request_id": request_id, "rating": rating})
         st.toast("Thanks for the feedback!")
     except httpx.HTTPError:
         st.toast("Could not send feedback")
@@ -200,15 +243,16 @@ def sidebar() -> dict[str, Any]:
     """Filters and settings."""
     st.sidebar.title("📑 FinSight")
     st.sidebar.caption(
-        "Grounded Q&A over Indian bank annual reports, RBI/SEBI circulars and " "loan agreements."
+        "Grounded Q&A over Indian bank annual reports, RBI/SEBI circulars and loan agreements."
     )
     try:
         ready = api_get("/ready")
         docs = api_get("/documents")
     except httpx.HTTPError as e:
+        where = API_URL or "in-process engine"
         st.sidebar.error(
-            f"API not reachable at {API_URL} ({type(e).__name__}). The free "
-            "Hugging Face Space may be waking up — retry in ~30s."
+            f"API not reachable ({where}: {type(e).__name__}). If the app just woke up, "
+            "retry in ~30s."
         )
         return {"ok": False}
     if ready.get("llm_available"):

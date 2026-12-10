@@ -102,11 +102,17 @@ class RagasScorer:  # pragma: no cover - needs a judge API key
         judge_model = cfg.llm.judge_models.get(provider) or cfg.llm.model
         cache = DiskCacheBackend(cache_dir=str(cfg.path(".cache/ragas")))
         if provider == "groq":
-            from groq import AsyncGroq
+            # RAGAS' instructor adapter needs an OpenAI client; Groq documents an
+            # OpenAI-compatible endpoint for exactly this.
+            from openai import AsyncOpenAI
 
-            client = AsyncGroq(api_key=cfg.env.groq_api_key, max_retries=6)
+            client = AsyncOpenAI(
+                api_key=cfg.env.groq_api_key,
+                base_url="https://api.groq.com/openai/v1",
+                max_retries=8,
+            )
             llm = llm_factory(
-                judge_model, provider="groq", client=client, cache=cache, max_tokens=2048
+                judge_model, provider="openai", client=client, cache=cache, max_tokens=2048
             )
         elif provider == "gemini":
             from google import genai

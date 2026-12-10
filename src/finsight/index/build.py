@@ -12,6 +12,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from finsight.config import AppConfig, get_config
 from finsight.index.bm25_store import BM25Store
 from finsight.index.embedder import Embedder
@@ -59,25 +61,41 @@ def load_chunks(
         return [json.loads(line) for line in f if line.strip()]
 
 
+def load_precomputed(path: Path, chunks: list[dict[str, Any]], model_tag: str) -> np.ndarray | None:
+    """Vectors from a bundle .npz if it matches these chunks and embedder; else None."""
+    if not path.exists():
+        return None
+    data = np.load(path)
+    ids = [str(x) for x in data["chunk_ids"]]
+    if ids != [c["chunk_id"] for c in chunks] or str(data["model"]) != model_tag:
+        log.warning("precomputed vectors in %s do not match; re-embedding", path)
+        return None
+    return data["vectors"].astype(np.float32)
+
+
 def build_index(
     cfg: AppConfig,
     strategy: str,
     chunks: list[dict[str, Any]] | None = None,
     model: str | None = None,
     sparse: bool = True,
+    vectors: np.ndarray | None = None,
 ) -> dict[str, Any]:
-    """Embed + upsert into Qdrant and build BM25; returns the manifest dict."""
+    """Embed (or use precomputed `vectors`) + upsert into Qdrant, build BM25; returns manifest."""
     t0 = time.perf_counter()
     chunks = chunks if chunks is not None else load_chunks(cfg, strategy)
     emb_cfg = cfg.retrieval.embedder.model_copy(update={"model": model} if model else {})
     embedder = Embedder(emb_cfg, str(cfg.path(emb_cfg.cache_dir)))
-    vectors = embedder.embed_passages([c["text"] for c in chunks], show_progress=len(chunks) > 500)
+    if vectors is None:
+        vectors = embedder.embed_passages(
+            [c["text"] for c in chunks], show_progress=len(chunks) > 500
+        )
     store = VectorStore(cfg, strategy, emb_cfg.model)
-    store.ensure(embedder.dim)
+    store.ensure(int(vectors.shape[1]))
     store.upsert(chunks, vectors)
     if store.count() != len(chunks):  # stale points from an older chunking run
         log.info("collection %s has stale points; recreating", store.name)
-        store.ensure(embedder.dim, recreate=True)
+        store.ensure(int(vectors.shape[1]), recreate=True)
         store.upsert(chunks, vectors)
     if sparse:
         bm25 = BM25Store(cfg.retrieval.bm25)

@@ -56,8 +56,10 @@ def model_short(model: str) -> str:
 
 
 def collection_name(cfg: AppConfig, strategy: str, model: str | None = None) -> str:
-    """finsight_<strategy>_<model_short>."""
+    """finsight_<strategy>_<model_short>[-onnx]."""
     m = model_short(model or cfg.retrieval.embedder.model)
+    if cfg.retrieval.embedder.backend == "onnx":
+        m += "-onnx"
     return f"{cfg.retrieval.index.collection_prefix}_{strategy}_{m}"
 
 

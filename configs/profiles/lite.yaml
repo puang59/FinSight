@@ -1,0 +1,12 @@
+# "lite" profile: torch-free ONNX models (fastembed) for small free hosts such as
+# Streamlit Community Cloud. Enable with FINSIGHT_PROFILE=lite.
+# Small batches keep onnxruntime's memory arena small (peak RSS ~0.8 GB vs ~1.5 GB at bs=16).
+retrieval:
+  embedder:
+    backend: onnx
+    model: BAAI/bge-small-en-v1.5
+    batch_size: 8
+  reranker:
+    backend: onnx
+    model: Xenova/ms-marco-MiniLM-L-12-v2   # chosen on dev among small ONNX rerankers
+    batch_size: 4
