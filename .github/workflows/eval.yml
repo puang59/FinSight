@@ -1,0 +1,50 @@
+name: Eval (manual)
+
+# Manual only: protects the free-tier LLM quota.
+on:
+  workflow_dispatch:
+    inputs:
+      configs:
+        description: "Ablation configs to run on the dev split"
+        default: "D"
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LLM_PROVIDER: groq
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - name: Install
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu "$(grep -E '^torch==' requirements.txt)"
+          pip install -r requirements-dev.txt
+      - name: Build index from the committed deploy bundle
+        run: |
+          python -m finsight.index.build --chunks-file data/deploy/chunks.jsonl.gz
+        env: {FINSIGHT_CORPUS_FILE: data/deploy/corpus.yaml}
+      - name: Run end-to-end eval (dev)
+        run: python -m finsight.eval.ablation --split dev --configs "${{ inputs.configs }}"
+      - name: Job summary
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import csv, pathlib
+          p = pathlib.Path("reports/metrics/e2e_ablation.csv")
+          if p.exists():
+              rows = list(csv.DictReader(p.open()))
+              cols = ["config", "numeric_accuracy", "citation_accuracy", "abstention_f1",
+                      "false_premise_handled", "latency_p50_ms"]
+              print("| " + " | ".join(cols) + " |\n|" + "---|" * len(cols))
+              for r in rows:
+                  print("| " + " | ".join(r.get(c, "") for c in cols) + " |")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-metrics
+          path: reports/

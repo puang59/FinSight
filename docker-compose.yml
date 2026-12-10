@@ -1,0 +1,28 @@
+# Production-style local stack: Qdrant server + API + UI.
+# (The deployed demo instead uses embedded Qdrant baked into the API image.)
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    ports: ["6333:6333"]
+    volumes: ["qdrant_data:/qdrant/storage"]
+
+  api:
+    build: {context: ., dockerfile: docker/Dockerfile.api, args: {FETCH_PDFS: "1"}}
+    env_file: [.env]
+    environment:
+      QDRANT_URL: http://qdrant:6333   # server mode: index is built into Qdrant on first start
+      PORT: "8080"
+      RATE_LIMIT_PER_MIN: "30"
+    ports: ["8080:8080"]
+    depends_on: [qdrant]
+
+  ui:
+    build: {context: ., dockerfile: docker/Dockerfile.ui}
+    environment:
+      API_URL: http://api:8080
+      PORT: "8501"
+    ports: ["8501:8501"]
+    depends_on: [api]
+
+volumes:
+  qdrant_data:

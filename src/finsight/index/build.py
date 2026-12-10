@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import logging
 import subprocess
@@ -44,10 +45,17 @@ def _git_sha(root: Path) -> str:
         return "unknown"
 
 
-def load_chunks(cfg: AppConfig, strategy: str) -> list[dict[str, Any]]:
-    """Read data/chunks/<strategy>.jsonl."""
-    path = cfg.path(cfg.ingest.paths.chunks_dir) / f"{strategy}.jsonl"
-    with path.open() as f:
+def load_chunks(
+    cfg: AppConfig, strategy: str, chunks_file: str | Path | None = None
+) -> list[dict[str, Any]]:
+    """Read data/chunks/<strategy>.jsonl, or an explicit (optionally .gz) chunks file."""
+    path = (
+        cfg.path(chunks_file)
+        if chunks_file
+        else (cfg.path(cfg.ingest.paths.chunks_dir) / f"{strategy}.jsonl")
+    )
+    opener = gzip.open if str(path).endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
 
 
@@ -107,13 +115,15 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--strategy", default=None, help="strategy name or 'all'")
     ap.add_argument("--model", default=None, help="override embedder model (ablation)")
+    ap.add_argument("--chunks-file", default=None, help="explicit chunks .jsonl[.gz] (deploy)")
     args = ap.parse_args()
     cfg = get_config()
     setup_logging(cfg.env.log_level)
     strategy = args.strategy or cfg.retrieval.default_strategy
     names = list(cfg.ingest.chunking.strategies) if strategy == "all" else [strategy]
     for name in names:
-        build_index(cfg, name, model=args.model, sparse=args.model is None)
+        chunks = load_chunks(cfg, name, args.chunks_file) if args.chunks_file else None
+        build_index(cfg, name, chunks=chunks, model=args.model, sparse=args.model is None)
 
 
 if __name__ == "__main__":

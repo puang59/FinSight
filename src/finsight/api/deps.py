@@ -59,10 +59,12 @@ class AppState:
 def document_infos(cfg: AppConfig, retriever: Retriever) -> list[dict]:
     """Manifest + page counts (parsed files) + chunk counts (index)."""
     chunk_counts = Counter(c["doc_id"] for c in retriever.bm25.chunks)
+    bundle_pages = load_json(cfg.path("data/deploy/doc_pages.json"))
     out = []
     for d in cfg.corpus.documents:
         parsed = cfg.path(cfg.ingest.paths.parsed_dir) / f"{d.doc_id}.jsonl"
         n_pages = sum(1 for _ in parsed.open()) if parsed.exists() else 0
+        n_pages = n_pages or int(bundle_pages.get(d.doc_id, 0))
         if not n_pages:
             pages = [c["page_end"] for c in retriever.bm25.chunks if c["doc_id"] == d.doc_id]
             n_pages = max(pages) if pages else 0
@@ -81,9 +83,27 @@ def document_infos(cfg: AppConfig, retriever: Retriever) -> list[dict]:
     return out
 
 
+def ensure_index(cfg: AppConfig) -> None:
+    """Build the default index from the deploy bundle if missing (e.g. a fresh Qdrant server)."""
+    from finsight.index.build import bm25_path, build_index, load_chunks
+    from finsight.index.vector_store import VectorStore
+
+    strategy = cfg.retrieval.default_strategy
+    bundle = cfg.path("data/deploy/chunks.jsonl.gz")
+    store = VectorStore(cfg, strategy)
+    have_dense = store.client.collection_exists(store.name)
+    if have_dense and bm25_path(cfg, strategy).exists():
+        return
+    if not bundle.exists():
+        return  # nothing to build from; Retriever will raise a clear error
+    log.info("index missing; building %s from %s", strategy, bundle)  # pragma: no cover
+    build_index(cfg, strategy, chunks=load_chunks(cfg, strategy, bundle))  # pragma: no cover
+
+
 def build_state(cfg: AppConfig, warmup: bool = True) -> AppState:
     """Load indexes and models once (lifespan)."""
     t = time.perf_counter()
+    ensure_index(cfg)
     retriever = Retriever(cfg, cfg.retrieval.default_strategy)
     if warmup:
         retriever.warmup()

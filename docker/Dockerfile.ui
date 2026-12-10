@@ -1,0 +1,13 @@
+# syntax=docker/dockerfile:1
+# FinSight Streamlit UI (talks to the API over HTTP; no ML deps).
+FROM python:3.11-slim
+WORKDIR /app
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PYTHONUNBUFFERED=1 PORT=7860 API_URL=http://localhost:8080
+COPY requirements-ui.txt .
+RUN pip install --no-cache-dir -r requirements-ui.txt
+RUN useradd -m -u 1000 appuser
+COPY --chown=appuser app/ app/
+COPY --chown=appuser reports/ reports/
+USER appuser
+EXPOSE 7860
+CMD ["sh", "-c", "streamlit run app/streamlit_app.py --server.port ${PORT} --server.address 0.0.0.0 --server.headless true --browser.gatherUsageStats false"]

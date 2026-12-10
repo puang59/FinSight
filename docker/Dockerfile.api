@@ -1,0 +1,45 @@
+# syntax=docker/dockerfile:1
+# FinSight API: CPU-only torch, non-root, embedded Qdrant index built at image build time.
+FROM python:3.11-slim AS builder
+WORKDIR /app
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1
+COPY requirements.txt .
+# Install CPU-only torch first from the PyTorch CPU index (keeps the image ~1GB smaller),
+# then the rest of the pinned runtime deps.
+RUN TORCH=$(grep -E '^torch==' requirements.txt) && \
+    pip install --no-cache-dir --prefix=/install --index-url https://download.pytorch.org/whl/cpu "$TORCH" && \
+    grep -vE '^(torch==|--extra-index-url)' requirements.txt > req-notorch.txt && \
+    PYTHONPATH=/install/lib/python3.11/site-packages \
+    pip install --no-cache-dir --prefix=/install -r req-notorch.txt
+
+FROM python:3.11-slim
+WORKDIR /app
+COPY --from=builder /install /usr/local
+ENV PYTHONPATH=/app/src \
+    PYTHONUNBUFFERED=1 \
+    PORT=7860 \
+    HF_HOME=/app/.cache/hf \
+    QDRANT_PATH=/app/data/index/qdrant \
+    FINSIGHT_CORPUS_FILE=data/deploy/corpus.yaml \
+    FINSIGHT_ROOT=/app \
+    LOG_LEVEL=INFO
+RUN useradd -m -u 1000 appuser && mkdir -p /app/logs /app/data && chown -R appuser /app
+USER appuser
+COPY --chown=appuser configs/ configs/
+COPY --chown=appuser src/ src/
+COPY --chown=appuser data/deploy/ data/deploy/
+# Pre-download the embedder + reranker named in configs/retrieval.yaml (single source of truth,
+# so model names cannot drift between config and image) to avoid cold-start downloads.
+RUN python -c "from finsight.config import load_config; \
+from sentence_transformers import SentenceTransformer, CrossEncoder; \
+c = load_config(); SentenceTransformer(c.retrieval.embedder.model); \
+CrossEncoder(c.retrieval.reranker.model); print('models cached')"
+# Build the embedded Qdrant + BM25 index from the deploy bundle.
+RUN python -m finsight.index.build --chunks-file data/deploy/chunks.jsonl.gz
+# PDFs are not stored in git; fetch them from their official URLs for page previews.
+# A failed download only disables page images for that document.
+ARG FETCH_PDFS=1
+RUN if [ "$FETCH_PDFS" = "1" ]; then python -m finsight.ingest.download || true; fi
+EXPOSE 7860
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s CMD python -c "import urllib.request,os; urllib.request.urlopen(f'http://localhost:{os.environ[\"PORT\"]}/health')"
+CMD ["sh", "-c", "uvicorn finsight.api.main:app --host 0.0.0.0 --port ${PORT} --workers 1"]

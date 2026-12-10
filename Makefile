@@ -43,7 +43,7 @@ ui:
 	streamlit run app/streamlit_app.py
 
 qdrant:
-	docker run -p 6333:6333 -v $(PWD)/data/qdrant:/qdrant/storage qdrant/qdrant
+	docker run -p 6333:6333 -v $(PWD)/data/qdrant:/qdrant/storage qdrant/qdrant:v1.20.3
 
 lint:
 	ruff check . && black --check .

@@ -3,7 +3,6 @@
 .venv
 notebooks/
 tests/
-reports/
 data/raw/
 data/chunks/
 data/qdrant/
@@ -15,3 +14,7 @@ data/qdrant/
 .ruff_cache
 logs/
 docs/
+data/parsed/
+data/index/
+data/page_cache/
+data/eval/

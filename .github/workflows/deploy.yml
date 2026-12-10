@@ -1,0 +1,72 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  huggingface:
+    # Free demo: two Docker Spaces (API + UI). Needs secrets HF_TOKEN, HF_API_SPACE, HF_UI_SPACE
+    if: >-
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      HF_API_SPACE: ${{ secrets.HF_API_SPACE }}   # e.g. <user>/finsight-api
+      HF_UI_SPACE: ${{ secrets.HF_UI_SPACE }}     # e.g. <user>/finsight
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip when secrets are missing
+        id: check
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_API_SPACE" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"; echo "HF secrets not set; skipping deploy"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.skip != 'true'
+        with: {python-version: "3.11"}
+      - name: Push to Hugging Face Spaces
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          pip install "huggingface_hub>=0.30"
+          python scripts/deploy_hf.py --api-space "$HF_API_SPACE" --ui-space "$HF_UI_SPACE"
+      - name: Smoke test
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          API="https://$(echo "$HF_API_SPACE" | tr '/' '-' | tr '[:upper:]' '[:lower:]').hf.space"
+          for i in $(seq 1 60); do curl -sf "$API/health" && break; sleep 20; done
+          curl -sf -X POST "$API/retrieve" -H 'content-type: application/json' \
+            -d '{"question":"What is the maximum LTV ratio for gold loans?","top_k":3}' | head -c 400
+
+  azure:
+    # Optional "real cloud" deploy (Azure for Students). Not used by default: runs only on
+    # manual dispatch AND when AZURE_CREDENTIALS is configured.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    env:
+      AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS }}
+      ACR_NAME: ${{ secrets.ACR_NAME }}
+      AZURE_RG: ${{ secrets.AZURE_RG }}
+      CONTAINERAPP_NAME: ${{ secrets.CONTAINERAPP_NAME }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip when Azure is not configured
+        id: check
+        run: |
+          if [ -z "$AZURE_CREDENTIALS" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: azure/login@v2
+        if: steps.check.outputs.skip != 'true'
+        with: {creds: "${{ secrets.AZURE_CREDENTIALS }}"}
+      - name: Build, push and roll out
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          az acr build -r "$ACR_NAME" -f docker/Dockerfile.api -t finsight-api:${{ github.sha }} .
+          az containerapp update -n "$CONTAINERAPP_NAME" -g "$AZURE_RG" \
+            --image "$ACR_NAME.azurecr.io/finsight-api:${{ github.sha }}" --min-replicas 0
+          URL=$(az containerapp show -n "$CONTAINERAPP_NAME" -g "$AZURE_RG" --query properties.configuration.ingress.fqdn -o tsv)
+          for i in $(seq 1 30); do curl -sf "https://$URL/health" && break; sleep 10; done
