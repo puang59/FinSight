@@ -44,6 +44,7 @@ class EnvSettings(BaseSettings):
     rate_limit_per_min: int = 10
     finsight_corpus_file: str | None = None
     finsight_strategy: str | None = None
+    finsight_device: str | None = None
 
 
 # -------------------------------------------------------------------------- corpus
@@ -140,6 +141,7 @@ class EmbedderConfig(BaseModel):
     batch_size: int = 32
     normalize: bool = True
     cache_dir: str = ".cache/embeddings"
+    device: str = "cpu"
     query_prefixes: dict[str, str] = Field(default_factory=dict)
 
 
@@ -257,6 +259,8 @@ def load_config(root: Path | None = None) -> AppConfig:
     retrieval = RetrievalConfig(**_load_yaml(cfg_dir / "retrieval.yaml"))
     if env.finsight_strategy:
         retrieval.default_strategy = env.finsight_strategy
+    if env.finsight_device:
+        retrieval.embedder.device = env.finsight_device
     return AppConfig(
         root=root,
         env=env,

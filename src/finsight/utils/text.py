@@ -24,12 +24,19 @@ def dehyphenate(text: str) -> str:
     return _HYPHEN_BREAK.sub("", text)
 
 
+# Some report fonts render ₹ as a stray capital letter glued to the amount ("H67,347.4 crore",
+# "K26,19,609", "J22.0"). Only amounts with a comma/decimal group are rewritten.
+_RUPEE_GLYPH = re.compile(r"(?<![A-Za-z0-9])[HJK](?=\d{1,3}(?:,\d{2,3})*\.\d|\d{1,3}(?:,\d{2,3})+)")
+_RUPEE_GLYPH_C = re.compile(r"(?<![A-Za-z0-9])C(?=\d{1,3}(?:,\d{2,3})+)")
+
+
 def normalize_unicode(text: str) -> str:
     """NFKC-normalize and map known glyph substitutions."""
     text = unicodedata.normalize("NFKC", text)
     for a, b in CHAR_MAP.items():
         text = text.replace(a, b)
-    return text
+    text = _RUPEE_GLYPH.sub("₹ ", text)
+    return _RUPEE_GLYPH_C.sub("₹ ", text)
 
 
 def clean_text(text: str) -> str:

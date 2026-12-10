@@ -11,6 +11,7 @@ embedder:
   batch_size: 32
   normalize: true
   cache_dir: .cache/embeddings
+  device: cpu                  # cpu | mps | cuda (FINSIGHT_DEVICE env overrides)
   # Query instruction prefixes per model (passages never get a prefix)
   query_prefixes:
     BAAI/bge-small-en-v1.5: "Represent this sentence for searching relevant passages: "
